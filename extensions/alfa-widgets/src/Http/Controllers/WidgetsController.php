@@ -83,7 +83,7 @@ class WidgetsController
             'user' => [
                 'username' => $user->username,
                 'root_admin' => (bool) $user->root_admin,
-                'avatar' => $user->avatar,
+                'avatar' => $user->avatar_url,
                 'joined' => $user->created_at?->toIso8601String(),
             ],
         ]);
