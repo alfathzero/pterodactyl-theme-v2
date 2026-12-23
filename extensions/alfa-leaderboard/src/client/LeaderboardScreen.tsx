@@ -10,26 +10,29 @@ const metrics = [
     { key: 'disk', label: 'Disk', suffix: ' MB' },
 ];
 
-export default function LeaderboardScreen() {
+export default function LeaderboardScreen({ visible = true, floating = false } = {}) {
     const [metric, setMetric] = useState('cpu');
     const [limit, setLimit] = useState(10);
     const [data, setData] = useState<Data | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    const load = () => {
-        leaderboardApi<Data>(`/top?metric=${metric}&limit=${limit}`)
-            .then((result) => {
-                setData(result);
-                setError(null);
-            })
-            .catch((err: Error) => setError(err.message));
-    };
-
     useEffect(() => {
+        if (!visible) return;
+        let active = true;
+        const load = () => {
+            leaderboardApi<Data>(`/top?metric=${metric}&limit=${limit}`)
+                .then((result) => {
+                    if (!active) return;
+                    setData(result);
+                    setError(null);
+                })
+                .catch((err: Error) => { if (active) setError(err.message); });
+        };
+        setData(null);
         load();
         const timer = window.setInterval(load, 10000);
-        return () => window.clearInterval(timer);
-    }, [metric, limit]);
+        return () => { active = false; window.clearInterval(timer); };
+    }, [metric, limit, visible]);
 
     const active = metrics.find((item) => item.key === metric)!;
     const valueOf = (row: Row) => (metric === 'cpu' ? row.cpu : metric === 'memory' ? row.memory : row.disk);
@@ -62,6 +65,12 @@ export default function LeaderboardScreen() {
 
                 {error && <div className='alfa-l-error'>{error}</div>}
 
+                {floating && !!data?.rows.length && <div className='alfa-podium'>
+                    {data.rows.slice(0, 3).map((row, i) => <a key={row.uuid} href={`/server/${row.uuid}`} title={row.name}>
+                        <span>{['🥇','🥈','🥉'][i]}</span><b>{row.name}</b>
+                        <small>{valueOf(row)}{active.suffix}</small>
+                    </a>)}
+                </div>}
                 <div className='alfa-l-list'>
                     {!data && <div className='alfa-l-empty'>Memuat leaderboard…</div>}
                     {data && data.rows.length === 0 && <div className='alfa-l-empty'>Belum ada data server online.</div>}

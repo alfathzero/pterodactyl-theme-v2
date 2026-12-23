@@ -3,6 +3,11 @@ import { definePterodactylExtension } from '@pterodactyl/sdk';
 
 export default definePterodactylExtension({
     setup({ screens }) {
-        screens.register('chat', () => import('./ChatScreen'));
+        const load = () => import('./ChatScreen');
+        screens.register('chat', async () => {
+            const { default: Chat } = await load();
+            return { default: () => <Chat /> };
+        });
+        Object.assign(window, { alfaChatScreen: load });
     },
 });

@@ -3,6 +3,8 @@ import { definePterodactylExtension } from '@pterodactyl/sdk';
 
 export default definePterodactylExtension({
     setup({ screens }) {
-        screens.register('music', () => import('./MusicScreen'));
+        const load = () => import('./MusicScreen');
+        screens.register('music', load);
+        Object.assign(window, { alfaMusicScreen: load });
     },
 });

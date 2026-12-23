@@ -55,7 +55,7 @@ function beep() {
     }
 }
 
-export default function ChatScreen() {
+export default function ChatScreen({ visible = true, onRead }: { visible?: boolean; onRead?: (id: number) => void } = {}) {
     const [data, setData] = useState<ChatData | null>(null);
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
@@ -94,17 +94,22 @@ export default function ChatScreen() {
     };
 
     useEffect(() => {
+        if (!visible) return;
         load();
         const timer = window.setInterval(() => load(true), 2500);
         return () => window.clearInterval(timer);
-    }, [notify]);
+    }, [notify, visible]);
+
+    useEffect(() => {
+        if (visible && data) onRead?.(data.messages.at(-1)?.id ?? 0);
+    }, [visible, data, onRead]);
 
     useEffect(() => {
         const node = scrollRef.current;
         if (!node) return;
         const nearBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 160;
-        if (nearBottom) node.scrollTop = node.scrollHeight;
-    }, [data?.messages.length]);
+        if (nearBottom || node.scrollTop === 0 && visible && onRead) node.scrollTop = node.scrollHeight;
+    }, [data?.messages.at(-1)?.id, visible]);
 
     const send = async (event: FormEvent) => {
         event.preventDefault();
@@ -160,7 +165,7 @@ export default function ChatScreen() {
     if (!data) {
         return (
             <div className='alfa-c-shell'>
-                <div className='alfa-c-card alfa-c-loading'>Memuat chat room…</div>
+                <div className='alfa-c-card alfa-c-loading'>{error ?? 'Memuat chat room…'}</div>
             </div>
         );
     }

@@ -15,6 +15,15 @@ class ChatController
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
+        // Dashboard badges must not register people as present in the room.
+        if ($request->has('since')) {
+            $since = $request->integer('since', -1);
+            $others = DB::table('alfa_chat_messages')->where('user_id', '!=', $user->id);
+            return new JsonResponse([
+                'latest' => (int) (clone $others)->max('id'),
+                'unread' => $since < 0 ? 0 : $others->where('id', '>', $since)->count(),
+            ]);
+        }
         $this->touchPresence($user->id);
 
         $rows = DB::table('alfa_chat_messages as m')

@@ -30,6 +30,7 @@ export default function MusicScreen() {
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [current, setCurrent] = useState<number | null>(null);
+    const [playing, setPlaying] = useState(false);
     const input = useRef<HTMLInputElement | null>(null);
     const audio = useRef<HTMLAudioElement | null>(null);
 
@@ -80,12 +81,20 @@ export default function MusicScreen() {
 
     const play = (track: Track) => {
         if (current === track.id) {
-            if (audio.current?.paused) audio.current.play();
+            if (audio.current?.paused) audio.current.play().catch(() => setError('Lagu gagal diputar.'));
             else audio.current?.pause();
             return;
         }
         setCurrent(track.id);
-        window.setTimeout(() => audio.current?.play().catch(() => undefined), 30);
+    };
+
+    const tracks = data?.tracks ?? [];
+    const skip = (step: number) => {
+        const index = tracks.findIndex(track => track.id === current);
+        if (tracks.length === 1 && audio.current) {
+            audio.current.currentTime = 0;
+            audio.current.play().catch(() => setError('Lagu gagal diputar.'));
+        } else if (tracks.length) setCurrent(tracks[(index + step + tracks.length) % tracks.length].id);
     };
 
     const quota = data?.quota;
@@ -117,6 +126,19 @@ export default function MusicScreen() {
 
                 {error && <div className='alfa-m-error'>{error}</div>}
 
+                {current !== null && <div className='alfa-player'>
+                    <b>{tracks.find(track => track.id === current)?.title}</b>
+                    <audio ref={audio} controls autoPlay className='alfa-m-audio'
+                        src={tracks.find(track => track.id === current)?.url}
+                        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+                        onError={() => setError('Lagu gagal diputar.')} onEnded={() => skip(1)} />
+                    <div>
+                        <button type='button' aria-label='Sebelumnya' onClick={() => skip(-1)}>⏮</button>
+                        <button type='button' aria-label='Berikutnya' onClick={() => skip(1)}>⏭</button>
+                        <label>Volume <input type='range' min='0' max='1' step='.01' defaultValue='1'
+                            onChange={e => { if (audio.current) audio.current.volume = Number(e.target.value); }} /></label>
+                    </div>
+                </div>}
                 <div className='alfa-m-list'>
                     {!data && <div className='alfa-m-empty'>Memuat playlist…</div>}
                     {data && data.tracks.length === 0 && (
@@ -124,8 +146,8 @@ export default function MusicScreen() {
                     )}
                     {data?.tracks.map((track) => (
                         <div key={track.id} className={`alfa-m-row ${current === track.id ? 'is-playing' : ''}`}>
-                            <button type='button' className='alfa-m-play' onClick={() => play(track)} aria-label='Putar'>
-                                {current === track.id ? '⏸' : '▶'}
+                            <button type='button' className='alfa-m-play' onClick={() => play(track)} aria-label={current === track.id && playing ? 'Jeda' : 'Putar'}>
+                                {current === track.id && playing ? '⏸' : '▶'}
                             </button>
                             <div className='alfa-m-info'>
                                 <b>{track.title}</b>
@@ -136,17 +158,6 @@ export default function MusicScreen() {
                     ))}
                 </div>
 
-                {current !== null && data && (
-                    <audio
-                        ref={audio}
-                        controls
-                        autoPlay
-                        className='alfa-m-audio'
-                        src={data.tracks.find((track) => track.id === current)?.url}
-                        onEnded={() => setCurrent(null)}
-                        onPause={() => undefined}
-                    />
-                )}
             </div>
         </div>
     );

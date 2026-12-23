@@ -3,6 +3,11 @@ import { definePterodactylExtension } from '@pterodactyl/sdk';
 
 export default definePterodactylExtension({
     setup({ screens }) {
-        screens.register('leaderboard', () => import('./LeaderboardScreen'));
+        const load = () => import('./LeaderboardScreen');
+        screens.register('leaderboard', async () => {
+            const { default: Board } = await load();
+            return { default: () => <Board /> };
+        });
+        Object.assign(window, { alfaLeaderboardScreen: load });
     },
 });
