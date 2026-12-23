@@ -1,0 +1,31 @@
+{
+    "$schema": "./node_modules/@pterodactyl/sdk/manifest.schema.json",
+    "id": "alfa-chat",
+    "name": "Alfa Chat",
+    "version": "1.0.0",
+    "requires": {
+        "panel": "^2.0.0-dev",
+        "sdk": ">=2.0.0 <3.0",
+        "php": "^8.3"
+    },
+    "description": "Chat room global",
+    "author": "Alfa",
+    "provider": "AlfaChat\\AlfaChatProvider",
+    "ui": {
+        "entry": "dist/client.js",
+        "mode": "native",
+        "prefix": "ac",
+        "screens": [
+            {
+                "id": "chat",
+                "area": "account",
+                "path": "chat",
+                "nav": {
+                    "label": "Chat Room",
+                    "icon": "message-circle",
+                    "order": 20
+                }
+            }
+        ]
+    }
+}

@@ -1,0 +1,31 @@
+{
+    "$schema": "./node_modules/@pterodactyl/sdk/manifest.schema.json",
+    "id": "alfa-music",
+    "name": "Alfa Music",
+    "version": "1.0.0",
+    "requires": {
+        "panel": "^2.0.0-dev",
+        "sdk": ">=2.0.0 <3.0",
+        "php": "^8.3"
+    },
+    "description": "Playlist musik per akun",
+    "author": "Alfa",
+    "provider": "AlfaMusic\\AlfaMusicProvider",
+    "ui": {
+        "entry": "dist/client.js",
+        "mode": "native",
+        "prefix": "am",
+        "screens": [
+            {
+                "id": "music",
+                "area": "account",
+                "path": "music",
+                "nav": {
+                    "label": "Musik",
+                    "icon": "music",
+                    "order": 40
+                }
+            }
+        ]
+    }
+}

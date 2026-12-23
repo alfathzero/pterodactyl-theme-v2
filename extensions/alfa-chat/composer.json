@@ -1,0 +1,11 @@
+{
+    "description": "Chat room global",
+    "autoload": {
+        "psr-4": {
+            "AlfaChat\\": "src/"
+        }
+    },
+    "config": {
+        "autoloader-suffix": "AlfaChatExtension"
+    }
+}

@@ -1,0 +1,11 @@
+{
+    "description": "Playlist musik per akun",
+    "autoload": {
+        "psr-4": {
+            "AlfaMusic\\": "src/"
+        }
+    },
+    "config": {
+        "autoloader-suffix": "AlfaMusicExtension"
+    }
+}

@@ -1,0 +1,40 @@
+@import 'tailwindcss/theme.css' layer(theme) prefix(al);
+@import 'tailwindcss/utilities.css' layer(utilities) prefix(al);
+@import '@pterodactyl/sdk/theme.css';
+@source './**/*.{ts,tsx}';
+
+.alfa-l-shell { width: 100%; max-width: 920px; margin: 0 auto; padding: 22px 16px 90px; }
+.alfa-l-card {
+    border-radius: 22px; border: 1px solid rgba(255,255,255,.12);
+    background: radial-gradient(100% 120% at 100% 0%, rgba(251,191,36,.12), transparent 58%), linear-gradient(150deg, rgba(255,255,255,.075), rgba(255,255,255,.035));
+    -webkit-backdrop-filter: blur(18px) saturate(145%); backdrop-filter: blur(18px) saturate(145%);
+    box-shadow: 0 22px 60px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.14);
+    padding: 18px; color: #eef1ff;
+}
+:root:not(.dark) .alfa-l-card { color: #1c2033; background: linear-gradient(150deg, rgba(255,255,255,.94), rgba(255,255,255,.78)); border-color: rgba(28,32,51,.12); }
+.alfa-l-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+.alfa-l-head h1 { margin: 0; font-size: 20px; font-weight: 780; letter-spacing: -.02em; }
+.alfa-l-head p { margin: 4px 0 0; font-size: 11.5px; opacity: .62; }
+.alfa-l-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.alfa-l-controls button, .alfa-l-controls select {
+    border-radius: 999px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06);
+    color: inherit; padding: 6px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.alfa-l-controls button.is-active { background: linear-gradient(100deg,#8b5cf6,#6366f1 55%,#22d3ee); color: #fff; border-color: transparent; }
+.alfa-l-list { display: grid; gap: 8px; }
+.alfa-l-empty, .alfa-l-error { font-size: 12px; opacity: .65; padding: 18px 4px; }
+.alfa-l-error { color: #fca5a5; }
+.alfa-l-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.045); color: inherit; text-decoration: none; transition: transform .16s, background .16s; }
+.alfa-l-row:hover { transform: translateY(-1px); background: rgba(255,255,255,.085); }
+:root:not(.dark) .alfa-l-row { border-color: rgba(28,32,51,.1); background: rgba(28,32,51,.035); }
+.alfa-l-rank { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 999px; font-size: 12px; font-weight: 800; background: rgba(255,255,255,.08); }
+.alfa-l-rank.rank-1 { background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #201400; }
+.alfa-l-rank.rank-2 { background: linear-gradient(135deg,#e2e8f0,#94a3b8); color: #0f172a; }
+.alfa-l-rank.rank-3 { background: linear-gradient(135deg,#fb923c,#c2410c); color: #1a0a00; }
+.alfa-l-main { flex: 1; min-width: 0; }
+.alfa-l-top { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.alfa-l-top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alfa-l-top span { font-size: 10.5px; opacity: .55; }
+.alfa-l-bar { height: 5px; border-radius: 999px; background: rgba(255,255,255,.1); margin-top: 6px; overflow: hidden; }
+.alfa-l-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg,#8b5cf6,#22d3ee); }
+.alfa-l-foot { margin-top: 12px; font-size: 10.5px; opacity: .5; }

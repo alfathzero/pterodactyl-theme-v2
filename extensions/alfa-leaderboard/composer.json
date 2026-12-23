@@ -1,0 +1,11 @@
+{
+    "description": "Leaderboard resource server",
+    "autoload": {
+        "psr-4": {
+            "AlfaLeaderboard\\": "src/"
+        }
+    },
+    "config": {
+        "autoloader-suffix": "AlfaLeaderboardExtension"
+    }
+}

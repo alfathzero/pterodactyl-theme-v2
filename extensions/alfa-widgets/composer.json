@@ -1,0 +1,11 @@
+{
+    "description": "Widget dashboard, pengumuman, traffic",
+    "autoload": {
+        "psr-4": {
+            "AlfaWidgets\\": "src/"
+        }
+    },
+    "config": {
+        "autoloader-suffix": "AlfaWidgetsExtension"
+    }
+}

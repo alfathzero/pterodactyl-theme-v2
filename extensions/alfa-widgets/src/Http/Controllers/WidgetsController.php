@@ -1,0 +1,152 @@
+<?php
+
+namespace AlfaWidgets\Http\Controllers;
+
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Pterodactyl\Models\Server;
+
+class WidgetsController
+{
+    public function overview(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $servers = Server::query()
+            ->where('owner_id', $user->id)
+            ->orderBy('name')
+            ->get(['id', 'uuid', 'uuidShort', 'name', 'status', 'memory', 'disk', 'cpu', 'swap', 'allocation_id']);
+
+        $liveStats = DB::table('alfa_leaderboard_stats')
+            ->where('collected_at', '>=', now()->subMinutes(5))
+            ->get(['server_uuid', 'online']);
+        $liveByUuid = $liveStats->pluck('online', 'server_uuid');
+        $hasLive = $liveStats->isNotEmpty();
+
+        $allocations = DB::table('allocations')
+            ->whereIn('id', $servers->pluck('allocation_id')->filter())
+            ->get(['id', 'ip', 'port'])
+            ->keyBy('id');
+
+        $serverList = $servers->map(function ($server) use ($allocations, $liveByUuid, $hasLive) {
+            $allocation = $allocations->get($server->allocation_id);
+            $online = $hasLive
+                ? (bool) ($liveByUuid[$server->uuid] ?? false)
+                : ($server->status === null || $server->status === 'running');
+
+            return [
+                'uuid' => $server->uuid,
+                'uuidShort' => $server->uuidShort,
+                'name' => $server->name,
+                'status' => $server->status,
+                'online' => $online,
+                'memory' => (int) $server->memory,
+                'disk' => (int) $server->disk,
+                'cpu' => (int) $server->cpu,
+                'address' => $allocation ? $allocation->ip . ':' . $allocation->port : null,
+            ];
+        });
+
+        $totalServers = Server::query()->count();
+        $suspended = Server::query()->where('status', 'suspended')->count();
+        $installing = Server::query()->where('status', 'installing')->count();
+
+        $online = $hasLive
+            ? min($totalServers, (int) $liveStats->sum('online'))
+            : max(0, $totalServers - $suspended - $installing);
+        $offline = max(0, $totalServers - $online);
+        $nodes = DB::table('nodes')->count();
+
+        $quota = [
+            'servers' => $servers->count(),
+            'memory' => (int) $servers->sum('memory'),
+            'disk' => (int) $servers->sum('disk'),
+            'cpu' => (int) $servers->sum('cpu'),
+            'swap' => (int) $servers->sum('swap'),
+        ];
+
+        return new JsonResponse([
+            'network' => [
+                'total' => $totalServers,
+                'online' => $online,
+                'offline' => $offline,
+                'suspended' => $suspended,
+                'installing' => $installing,
+                'nodes' => $nodes,
+                'uptime_pct' => $totalServers > 0 ? (int) round($online / $totalServers * 100) : 0,
+            ],
+            'servers' => $serverList,
+            'quota' => $quota,
+            'traffic' => $this->traffic(),
+            'user' => [
+                'username' => $user->username,
+                'root_admin' => (bool) $user->root_admin,
+                'avatar' => $user->avatar,
+                'joined' => $user->created_at?->toIso8601String(),
+            ],
+        ]);
+    }
+
+    public function announcements(): JsonResponse
+    {
+        $items = DB::table('alfa_announcements')
+            ->where('active', true)
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get(['id', 'message', 'created_at']);
+
+        return new JsonResponse(['announcements' => $items]);
+    }
+
+    public function visit(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $ip = $request->ip() ?: 'unknown';
+        $hash = hash('sha256', $ip . '|' . $user->id . '|' . now()->toDateString());
+
+        DB::table('alfa_visits')->insert([
+            'visitor_hash' => $hash,
+            'user_id' => $user->id,
+            'visited_at' => now(),
+        ]);
+
+        return new JsonResponse(['ok' => true]);
+    }
+
+    private function traffic(): array
+    {
+        $now = Carbon::now();
+        $fiveMin = (clone $now)->subMinutes(5);
+        $today = (clone $now)->startOfDay();
+        $week = (clone $now)->subDays(7);
+        $dayStart = (clone $now)->subHours(23)->startOfHour();
+
+        $online = DB::table('alfa_visits')->where('visited_at', '>=', $fiveMin)->distinct()->count('visitor_hash');
+        $todayCount = DB::table('alfa_visits')->where('visited_at', '>=', $today)->distinct()->count('visitor_hash');
+        $totalVisits = DB::table('alfa_visits')->count();
+        $weekCount = DB::table('alfa_visits')->where('visited_at', '>=', $week)->distinct()->count('visitor_hash');
+
+        $rows = DB::table('alfa_visits')
+            ->where('visited_at', '>=', $dayStart)
+            ->selectRaw('DATE_FORMAT(visited_at, "%Y-%m-%d %H:00:00") as bucket, count(distinct visitor_hash) as total')
+            ->groupBy('bucket')
+            ->pluck('total', 'bucket');
+
+        $series = [];
+        for ($i = 0; $i < 24; $i++) {
+            $hour = (clone $now)->subHours(23 - $i)->startOfHour();
+            $key = $hour->format('Y-m-d H:00:00');
+            $series[] = (int) ($rows[$key] ?? 0);
+        }
+
+        return [
+            'online' => $online,
+            'today' => $todayCount,
+            'total' => $totalVisits,
+            'week' => $weekCount,
+            'series' => $series,
+        ];
+    }
+}

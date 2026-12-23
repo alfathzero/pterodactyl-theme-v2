@@ -1,0 +1,31 @@
+{
+    "$schema": "./node_modules/@pterodactyl/sdk/manifest.schema.json",
+    "id": "alfa-leaderboard",
+    "name": "Alfa Leaderboard",
+    "version": "1.0.0",
+    "requires": {
+        "panel": "^2.0.0-dev",
+        "sdk": ">=2.0.0 <3.0",
+        "php": "^8.3"
+    },
+    "description": "Leaderboard resource server",
+    "author": "Alfa",
+    "provider": "AlfaLeaderboard\\AlfaLeaderboardProvider",
+    "ui": {
+        "entry": "dist/client.js",
+        "mode": "native",
+        "prefix": "al",
+        "screens": [
+            {
+                "id": "leaderboard",
+                "area": "account",
+                "path": "leaderboard",
+                "nav": {
+                    "label": "Leaderboard",
+                    "icon": "trophy",
+                    "order": 30
+                }
+            }
+        ]
+    }
+}

@@ -1,0 +1,731 @@
+@import 'tailwindcss/theme.css' layer(theme) prefix(aw);
+@import 'tailwindcss/utilities.css' layer(utilities) prefix(aw);
+@import '@pterodactyl/sdk/theme.css';
+@source './**/*.{ts,tsx}';
+
+/* Alfa Widgets — dashboard */
+.alfa-w-wrap {
+    width: 100%;
+    max-width: var(--layout-content-width, 82rem);
+    margin: 0 auto;
+    padding: 22px 16px 0;
+}
+
+.alfa-w-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.alfa-w-card {
+    position: relative;
+    min-height: 140px;
+    padding: 15px 16px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background:
+        radial-gradient(130% 120% at 100% 0%, rgba(139, 92, 246, 0.12), transparent 58%),
+        linear-gradient(155deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028));
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+    color: var(--foreground, #eef1ff);
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.alfa-w-card:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+    transform: translateY(-1px);
+}
+
+.light .alfa-w-card {
+    border-color: rgba(28, 32, 51, 0.1);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.76));
+    box-shadow: 0 12px 30px rgba(28, 32, 51, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.alfa-w-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.alfa-w-head h3 {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    opacity: 0.66;
+}
+
+.alfa-w-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border: 1px solid transparent;
+}
+
+.alfa-w-icon.is-cyan { color: #67e8f9; background: rgba(34, 211, 238, 0.13); border-color: rgba(34, 211, 238, 0.25); }
+.alfa-w-icon.is-violet { color: #c4b5fd; background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.28); }
+.alfa-w-icon.is-emerald { color: #6ee7b7; background: rgba(52, 211, 153, 0.13); border-color: rgba(52, 211, 153, 0.25); }
+.alfa-w-icon.is-pink { color: #f9a8d4; background: rgba(244, 114, 182, 0.14); border-color: rgba(244, 114, 182, 0.26); }
+
+.alfa-w-count {
+    margin-left: auto;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    opacity: 0.8;
+}
+
+.alfa-w-big {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+}
+
+.alfa-w-big small {
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    opacity: 0.55;
+    margin-left: 5px;
+}
+
+.alfa-w-sub {
+    font-size: 11.5px;
+    opacity: 0.6;
+}
+
+.alfa-w-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+    margin: 11px 0 10px;
+}
+
+.alfa-w-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #34d399, #22d3ee);
+    transition: width 0.4s ease;
+}
+
+.alfa-w-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: auto;
+    padding-top: 10px;
+}
+
+.alfa-w-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 550;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    opacity: 0.78;
+    white-space: nowrap;
+}
+
+.light .alfa-w-chip { background: rgba(28, 32, 51, 0.05); border-color: rgba(28, 32, 51, 0.08); }
+
+.alfa-w-chip i {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: #94a3b8;
+}
+
+.alfa-w-chip i.is-danger { background: #f87171; }
+.alfa-w-chip i.is-warn { background: #fbbf24; }
+.alfa-w-chip i.is-muted { background: #94a3b8; }
+
+.alfa-w-list {
+    display: grid;
+    gap: 2px;
+    max-height: 126px;
+    overflow-y: auto;
+    margin: 0 -5px;
+}
+
+.alfa-w-server {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 7px;
+    border-radius: 9px;
+    color: inherit;
+    text-decoration: none;
+    font-size: 12px;
+    transition: background 0.15s ease;
+}
+
+.alfa-w-server:hover { background: rgba(255, 255, 255, 0.075); }
+.light .alfa-w-server:hover { background: rgba(28, 32, 51, 0.05); }
+
+.alfa-w-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    flex: none;
+}
+
+.alfa-w-dot.is-on { background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.85); }
+.alfa-w-dot.is-off { background: #64748b; }
+
+.alfa-w-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.alfa-w-meta {
+    font-size: 10px;
+    opacity: 0.52;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.alfa-w-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.alfa-w-stat {
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    display: grid;
+    gap: 2px;
+}
+
+.light .alfa-w-stat { background: rgba(28, 32, 51, 0.035); border-color: rgba(28, 32, 51, 0.06); }
+
+.alfa-w-stat span {
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.55;
+}
+
+.alfa-w-stat b {
+    font-size: 14px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+}
+
+.alfa-w-chart {
+    height: 34px;
+    margin: 8px 0 4px;
+    color: #22d3ee;
+}
+
+.alfa-w-spark { width: 100%; height: 100%; display: block; overflow: visible; }
+
+.alfa-w-skeleton {
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    opacity: 0.5;
+    animation: alfaWPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes alfaWPulse {
+    50% { opacity: 0.28; }
+}
+
+/* Admin screen */
+.alfa-w-card.alfa-vps { margin-bottom: 12px; min-height: 0; }
+.alfa-vps-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 22px; }
+.alfa-vps-line { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:13px; font-variant-numeric:tabular-nums; }
+.alfa-vps-line:last-child { min-height:22px; font-size:12px; color:var(--muted-foreground); }
+.alfa-vps .alfa-w-spark { width:32%; height:22px; color:var(--accent); }
+.alfa-vps .alfa-w-bar { margin:6px 0 2px; background:var(--muted); }
+.alfa-vps-grid > div:nth-child(2) .alfa-w-bar span { background:linear-gradient(90deg,#8b5cf6,#c4b5fd); }
+.alfa-vps-grid > div:nth-child(2) svg { color:#a78bfa; }
+.alfa-vps-grid > div:last-child .alfa-w-bar span { background:#60a5fa; }
+.alfa-vps .alfa-w-head { flex-wrap:wrap; }
+@media (max-width: 680px) {
+    .alfa-vps-grid { grid-template-columns:1fr; gap:9px; }
+    .alfa-vps-grid > div { display:grid; grid-template-columns: 1fr 1.4fr; gap:2px 12px; }
+    .alfa-vps .alfa-w-bar { grid-column:1/-1; grid-row:2; margin:0; height:4px; }
+    .alfa-vps-line:last-child { justify-content:flex-end; }
+    .alfa-vps .alfa-w-spark { order:-1; flex-shrink:1; min-width:0; }
+    .alfa-vps-line span { white-space:nowrap; }
+}
+
+.alfa-w-admin {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 20px;
+    color: inherit;
+}
+
+.alfa-w-admin h1 { font-size: 22px; font-weight: 750; margin: 0 0 4px; }
+
+.alfa-w-form {
+    display: grid;
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.alfa-w-form textarea {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(9, 11, 23, 0.6);
+    color: inherit;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 13px;
+    resize: vertical;
+}
+
+.light .alfa-w-form textarea {
+    background: #fff;
+    border-color: rgba(28, 32, 51, 0.18);
+}
+
+.alfa-w-form button,
+.alfa-w-ann-actions button {
+    justify-self: start;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: linear-gradient(100deg, #8b5cf6, #6366f1 55%, #22d3ee);
+    color: #fff;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.alfa-w-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.alfa-w-ann-list { display: grid; gap: 10px; margin-top: 14px; }
+
+.alfa-w-ann-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.04);
+    padding: 12px 14px;
+}
+
+.light .alfa-w-ann-row {
+    border-color: rgba(28, 32, 51, 0.12);
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.alfa-w-ann-body p { margin: 6px 0 0; font-size: 13px; white-space: pre-wrap; }
+.alfa-w-ann-actions { display: flex; gap: 6px; flex: none; }
+.alfa-w-ann-actions button {
+    padding: 6px 11px;
+    background: rgba(255, 255, 255, 0.09);
+    color: inherit;
+}
+.alfa-w-ann-actions button.is-danger {
+    background: rgba(248, 113, 113, 0.16);
+    border-color: rgba(248, 113, 113, 0.4);
+    color: #fca5a5;
+}
+.alfa-w-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+.alfa-w-pill.is-on { color: #6ee7b7; background: rgba(52, 211, 153, 0.14); }
+.alfa-w-pill.is-off { color: #cbd5e1; background: rgba(148, 163, 184, 0.16); }
+.alfa-w-err { color: #fca5a5; font-size: 12px; margin: 8px 0; }
+
+@media (max-width: 520px) {
+    .alfa-w-wrap { padding: 16px 14px 0; }
+    .alfa-w-grid { grid-template-columns: 1fr; gap: 10px; }
+    .alfa-w-card { min-height: 0; padding: 14px; }
+    .alfa-w-big { font-size: 26px; }
+}
+
+/* Profile Hero Card */
+.alfa-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-bottom: 12px;
+    border-radius: 24px;
+    border: 1px solid rgba(94, 234, 255, 0.2);
+    background:
+        radial-gradient(120% 100% at 85% 0%, rgba(34, 211, 238, 0.15), transparent 55%),
+        linear-gradient(150deg, #0d2c39 0%, #0a1e2b 48%, #07141f 100%);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+    color: #f0fbff;
+}
+
+.alfa-hero-cover {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 190px;
+    z-index: -1;
+    overflow: hidden;
+    background:
+        radial-gradient(90% 130% at 72% -10%, rgba(45, 212, 191, 0.42), transparent 64%),
+        linear-gradient(180deg, rgba(20, 112, 130, 0.62) 0%, rgba(10, 45, 58, 0.28) 58%, transparent 100%);
+}
+
+.alfa-hero-cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 38%, rgba(186, 247, 255, 0.13) 50%, transparent 62%);
+    transform: translateX(-110%);
+}
+
+.alfa-hero-waves {
+    position: absolute;
+    top: -4px;
+    left: -6%;
+    width: 112%;
+    height: 170px;
+    color: rgba(165, 243, 252, 0.24);
+}
+
+.alfa-hero-wave {
+    stroke-dasharray: 170 130;
+    vector-effect: non-scaling-stroke;
+}
+
+.alfa-hero-body {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    padding: 32px 24px 22px;
+}
+
+.alfa-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.alfa-hero-avatar {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    flex: none;
+}
+
+.alfa-hero-avatar-frame {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 22px;
+    border: 2px solid rgba(148, 233, 255, 0.34);
+    background: linear-gradient(135deg, #155e75, #0e7490 55%, #1e3a8a);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: #d9fbff;
+}
+
+.alfa-hero-avatar-frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.alfa-hero-dot {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #34d399;
+    border: 3px solid #0b2530;
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.9);
+}
+
+.alfa-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.alfa-hero-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.055);
+    color: #eafcff;
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.alfa-hero-btn:hover {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.24);
+    transform: translateY(-1px);
+}
+
+.alfa-hero-btn.is-primary {
+    border-color: rgba(125, 211, 252, 0.55);
+    background: linear-gradient(135deg, #22d3ee, #3b82f6 58%, #8b5cf6);
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(34, 211, 238, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.alfa-hero-identity { display: grid; gap: 6px; }
+
+.alfa-hero-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.alfa-hero-name h2 {
+    margin: 0;
+    font-size: clamp(22px, 4vw, 28px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: #f4fdff;
+}
+
+.alfa-hero-badge {
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    background: rgba(56, 189, 248, 0.14);
+    color: #bae6fd;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.alfa-hero-badge.is-admin {
+    border-color: rgba(251, 113, 133, 0.32);
+    background: rgba(244, 63, 94, 0.16);
+    color: #fecdd3;
+}
+
+.alfa-hero-handle {
+    font-size: 12.5px;
+    color: rgba(224, 247, 255, 0.64);
+}
+
+.alfa-hero-bio {
+    margin: 4px 0 0;
+    max-width: 620px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: rgba(224, 247, 255, 0.82);
+}
+
+.alfa-hero-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 2px;
+}
+
+.alfa-hero-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.055);
+    color: rgba(235, 250, 255, 0.85);
+    font-size: 11px;
+    font-weight: 550;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.alfa-hero-chip svg { opacity: 0.7; }
+
+.alfa-hero-chip.is-live {
+    border-color: rgba(52, 211, 153, 0.26);
+    background: rgba(52, 211, 153, 0.12);
+    color: #a7f3d0;
+}
+
+.alfa-hero-chip.is-live i {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px #34d399;
+}
+
+.alfa-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.alfa-hero-stat {
+    display: grid;
+    gap: 3px;
+    padding: 13px 10px 12px;
+    border-radius: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 22px rgba(0, 0, 0, 0.16);
+    text-align: center;
+}
+
+.alfa-hero-stat b {
+    font-size: clamp(19px, 3.5vw, 23px);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    color: #f4fdff;
+}
+
+.alfa-hero-stat span {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: rgba(220, 245, 255, 0.5);
+}
+
+@keyframes alfaHeroIn {
+    from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes alfaHeroSheen {
+    0%, 55% { transform: translateX(-110%); }
+    100% { transform: translateX(110%); }
+}
+
+@keyframes alfaHeroSway {
+    from { transform: translate3d(-14px, 0, 0) scaleY(1); }
+    to { transform: translate3d(14px, 0, 0) scaleY(1.04); }
+}
+
+@keyframes alfaHeroDash {
+    to { stroke-dashoffset: -720; }
+}
+
+@keyframes alfaHeroPing {
+    from { transform: scale(1); opacity: 0.9; }
+    to { transform: scale(2.7); opacity: 0; }
+}
+
+@keyframes alfaHeroBreathe {
+    50% {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 24px rgba(34, 211, 238, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+}
+
+@keyframes alfaHeroStatIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .alfa-hero { animation: alfaHeroIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+    .alfa-hero-cover::after { animation: alfaHeroSheen 8s ease-in-out infinite; }
+    .alfa-hero-waves { animation: alfaHeroSway 12s ease-in-out infinite alternate; }
+    .alfa-hero-wave { animation: alfaHeroDash 18s linear infinite; }
+    .alfa-hero-wave.w2 { animation-duration: 23s; animation-direction: reverse; }
+    .alfa-hero-wave.w3 { animation-duration: 28s; animation-delay: -6s; }
+    .alfa-hero-avatar-frame { animation: alfaHeroBreathe 4.5s ease-in-out infinite; }
+    .alfa-hero-dot::after,
+    .alfa-hero-chip.is-live i::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 1px solid #34d399;
+        animation: alfaHeroPing 2s ease-out infinite;
+    }
+    .alfa-hero-stat { animation: alfaHeroStatIn 0.5s ease-out backwards; }
+    .alfa-hero-stat:nth-child(2) { animation-delay: 70ms; }
+    .alfa-hero-stat:nth-child(3) { animation-delay: 140ms; }
+    .alfa-hero-stat:nth-child(4) { animation-delay: 210ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .alfa-hero,
+    .alfa-hero *,
+    .alfa-hero *::before,
+    .alfa-hero *::after {
+        animation: none !important;
+    }
+}
+
+@media (max-width: 620px) {
+    .alfa-hero { border-radius: 20px; }
+    .alfa-hero-body { padding: 22px 16px 16px; gap: 12px; }
+    .alfa-hero-avatar { width: 72px; height: 72px; }
+    .alfa-hero-avatar-frame { border-radius: 19px; font-size: 23px; }
+    .alfa-hero-dot { width: 17px; height: 17px; }
+    .alfa-hero-btn { padding: 8px 11px; font-size: 11px; gap: 5px; }
+    .alfa-hero-btn svg { width: 12px; height: 12px; }
+    .alfa-hero-bio { font-size: 12.5px; }
+    .alfa-hero-stats { gap: 8px; }
+    .alfa-hero-stat { padding: 11px 8px 10px; border-radius: 13px; }
+}
+
+@media (max-width: 380px) {
+    .alfa-hero-body { padding: 20px 12px 14px; }
+    .alfa-hero-avatar { width: 64px; height: 64px; }
+    .alfa-hero-avatar-frame { border-radius: 17px; font-size: 20px; }
+    .alfa-hero-btn { padding: 8px 9px; font-size: 10.5px; }
+    .alfa-hero-chip { font-size: 10px; padding: 5px 8px; }
+}

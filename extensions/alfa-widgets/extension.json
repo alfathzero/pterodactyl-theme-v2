@@ -1,0 +1,34 @@
+{
+    "$schema": "./node_modules/@pterodactyl/sdk/manifest.schema.json",
+    "id": "alfa-widgets",
+    "name": "Alfa Widgets",
+    "version": "1.0.0",
+    "requires": {
+        "panel": "^2.0.0-dev",
+        "sdk": ">=2.0.0 <3.0",
+        "php": "^8.3"
+    },
+    "description": "Widget dashboard, pengumuman, traffic",
+    "author": "Alfa",
+    "provider": "AlfaWidgets\\AlfaWidgetsProvider",
+    "ui": {
+        "entry": "dist/client.js",
+        "mode": "native",
+        "prefix": "aw",
+        "screens": [
+            {
+                "id": "widgets",
+                "area": "admin",
+                "path": "widgets",
+                "nav": {
+                    "label": "Widgets & Pengumuman",
+                    "icon": "megaphone",
+                    "order": 60
+                }
+            }
+        ],
+        "views": [
+            "page.dashboard"
+        ]
+    }
+}
