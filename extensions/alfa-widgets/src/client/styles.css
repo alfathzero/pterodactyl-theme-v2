@@ -385,9 +385,9 @@
     border-radius: 24px;
     border: 1px solid rgba(94, 234, 255, 0.2);
     background:
-        radial-gradient(120% 160% at 85% -20%, rgba(34, 211, 238, 0.35), transparent 55%),
-        radial-gradient(120% 140% at 10% 120%, rgba(20, 184, 166, 0.38), transparent 60%),
-        linear-gradient(120deg, #082f49 0%, #0e7490 48%, #22d3ee 100%);
+        radial-gradient(120% 160% at 88% -10%, rgba(45, 212, 191, 0.30), transparent 58%),
+        radial-gradient(120% 140% at 8% 110%, rgba(14, 116, 144, 0.28), transparent 62%),
+        linear-gradient(120deg, #137a68 0%, #0d4d5c 34%, #0b2c4a 68%, #07131f 100%);
     background-size: 160% 160%, 160% 160%, 220% 220%;
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.11);
     color: #f0fbff;
@@ -400,8 +400,8 @@
     z-index: -1;
     overflow: hidden;
     background:
-        radial-gradient(90% 130% at 72% -10%, rgba(45, 212, 191, 0.42), transparent 64%),
-        linear-gradient(180deg, rgba(20, 112, 130, 0.62) 0%, rgba(10, 45, 58, 0.28) 58%, transparent 100%);
+        radial-gradient(90% 130% at 75% -10%, rgba(52, 211, 153, 0.18), transparent 64%),
+        linear-gradient(180deg, rgba(10, 70, 80, 0.26) 0%, rgba(8, 35, 52, 0.10) 58%, transparent 100%);
 }
 
 .alfa-hero-waves {
@@ -410,7 +410,7 @@
     left: -6%;
     width: 112%;
     height: 170px;
-    color: rgba(165, 243, 252, 0.24);
+    color: rgba(167, 243, 208, 0.20);
 }
 
 .alfa-hero-wave {
