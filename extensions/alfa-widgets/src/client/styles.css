@@ -402,14 +402,6 @@
         linear-gradient(180deg, rgba(20, 112, 130, 0.62) 0%, rgba(10, 45, 58, 0.28) 58%, transparent 100%);
 }
 
-.alfa-hero-cover::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(105deg, transparent 38%, rgba(186, 247, 255, 0.13) 50%, transparent 62%);
-    transform: translateX(-110%);
-}
-
 .alfa-hero-waves {
     position: absolute;
     top: -4px;
@@ -647,11 +639,6 @@
     from { opacity: 0; transform: translateY(12px); }
 }
 
-@keyframes alfaHeroSheen {
-    0%, 55% { transform: translateX(-110%); }
-    100% { transform: translateX(110%); }
-}
-
 @keyframes alfaHeroSway {
     from { transform: translate3d(-14px, 0, 0) scaleY(1); }
     to { transform: translate3d(14px, 0, 0) scaleY(1.04); }
@@ -679,7 +666,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
     .alfa-hero { animation: alfaHeroIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-    .alfa-hero-cover::after { animation: alfaHeroSheen 8s ease-in-out infinite; }
     .alfa-hero-waves { animation: alfaHeroSway 12s ease-in-out infinite alternate; }
     .alfa-hero-wave { animation: alfaHeroDash 18s linear infinite; }
     .alfa-hero-wave.w2 { animation-duration: 23s; animation-direction: reverse; }
