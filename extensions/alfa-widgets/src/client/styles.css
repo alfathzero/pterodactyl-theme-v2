@@ -385,8 +385,10 @@
     border-radius: 24px;
     border: 1px solid rgba(94, 234, 255, 0.2);
     background:
-        radial-gradient(120% 100% at 85% 0%, rgba(34, 211, 238, 0.15), transparent 55%),
-        linear-gradient(150deg, #0d2c39 0%, #0a1e2b 48%, #07141f 100%);
+        radial-gradient(120% 160% at 85% -20%, rgba(34, 211, 238, 0.35), transparent 55%),
+        radial-gradient(120% 140% at 10% 120%, rgba(20, 184, 166, 0.38), transparent 60%),
+        linear-gradient(120deg, #082f49 0%, #0e7490 48%, #22d3ee 100%);
+    background-size: 160% 160%, 160% 160%, 220% 220%;
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.11);
     color: #f0fbff;
 }
@@ -639,6 +641,11 @@
     from { opacity: 0; transform: translateY(12px); }
 }
 
+@keyframes alfaHeroDrift {
+    0%, 100% { background-position: 0% 50%, 100% 50%, 0% 50%; }
+    50% { background-position: 100% 50%, 0% 50%, 100% 50%; }
+}
+
 @keyframes alfaHeroSway {
     from { transform: translate3d(-14px, 0, 0) scaleY(1); }
     to { transform: translate3d(14px, 0, 0) scaleY(1.04); }
@@ -665,7 +672,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .alfa-hero { animation: alfaHeroIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+    .alfa-hero {
+        animation:
+            alfaHeroIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+            alfaHeroDrift 26s ease-in-out infinite;
+    }
     .alfa-hero-waves { animation: alfaHeroSway 12s ease-in-out infinite alternate; }
     .alfa-hero-wave { animation: alfaHeroDash 18s linear infinite; }
     .alfa-hero-wave.w2 { animation-duration: 23s; animation-direction: reverse; }
