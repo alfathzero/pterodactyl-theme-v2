@@ -111,7 +111,20 @@ command -v tar >/dev/null 2>&1 || fail "tar tidak ditemukan."
 [[ -d "$PANEL_DIR" ]] || fail "Folder panel tidak ditemukan: $PANEL_DIR"
 [[ -f "$PANEL_DIR/artisan" ]] || fail "File artisan tidak ditemukan di: $PANEL_DIR"
 [[ -f "$PANEL_DIR/.env" ]] || fail "File .env tidak ditemukan di: $PANEL_DIR"
-[[ -d "$PANEL_DIR/extensions" ]] || fail "Folder extensions tidak ditemukan di: $PANEL_DIR/extensions"
+
+# Path extension ikut config panel (extensions.directory), fallback ke <panel>/extensions.
+EXT_DIR="$("$PHP_BIN" "$PANEL_DIR/artisan" tinker --execute='echo "ALFA_EXT_DIR=".config("extensions.directory");' 2>/dev/null | tr -d '\r' | sed -n 's/^ALFA_EXT_DIR=//p' | head -n 1 || true)"
+if [[ -z "$EXT_DIR" ]]; then
+    EXT_DIR="$PANEL_DIR/extensions"
+fi
+if [[ "$EXT_DIR" != /* ]]; then
+    EXT_DIR="$PANEL_DIR/${EXT_DIR#./}"
+fi
+
+log "Siapkan folder extension: $EXT_DIR"
+mkdir -p "$EXT_DIR" || fail "Gagal membuat folder extension: $EXT_DIR"
+mkdir -p "$PANEL_DIR/public/assets/extensions" || fail "Gagal membuat folder aset extension."
+mkdir -p "$PANEL_DIR/storage/app/extensions-tmp" || fail "Gagal membuat folder temp extension."
 
 if grep -qE '^PTERODACTYL_EXTENSIONS_ENABLED=(false|0)$' "$PANEL_DIR/.env"; then
     fail "PTERODACTYL_EXTENSIONS_ENABLED=false di .env. Ubah ke true dulu."
@@ -209,8 +222,8 @@ mkdir -p "$BACKUP_DIR"
 cp -a "$PANEL_DIR/.env" "$BACKUP_DIR/.env"
 
 for id in "${EXTENSIONS[@]}"; do
-    if [[ -d "$PANEL_DIR/extensions/$id" ]]; then
-        cp -a "$PANEL_DIR/extensions/$id" "$BACKUP_DIR/$id"
+    if [[ -d "$EXT_DIR/$id" ]]; then
+        cp -a "$EXT_DIR/$id" "$BACKUP_DIR/$id"
     fi
 done
 log "Backup .env dan extension lama: $BACKUP_DIR"
@@ -218,9 +231,9 @@ log "Backup .env dan extension lama: $BACKUP_DIR"
 # ---------------------------------------------------------------------------
 # 4. Copy source extension ke panel
 # ---------------------------------------------------------------------------
-log "Copy 7 extension ke $PANEL_DIR/extensions"
+log "Copy 7 extension ke $EXT_DIR"
 for id in "${EXTENSIONS[@]}"; do
-    DEST="$PANEL_DIR/extensions/$id"
+    DEST="$EXT_DIR/$id"
     mkdir -p "$DEST"
     if command -v rsync >/dev/null 2>&1; then
         rsync -a --delete --exclude node_modules --exclude dist --exclude .git "$SRC_DIR/$id/" "$DEST/"
@@ -237,7 +250,7 @@ done
 # ---------------------------------------------------------------------------
 log "Install dependency frontend alfa-theme"
 (
-    cd "$PANEL_DIR/extensions/alfa-theme"
+    cd "$EXT_DIR/alfa-theme"
     if [[ -f package-lock.json ]]; then
         npm ci --no-audit --no-fund || npm install --no-audit --no-fund
     else
@@ -246,8 +259,8 @@ log "Install dependency frontend alfa-theme"
 )
 
 for id in "${UI_EXTENSIONS[@]}"; do
-    rm -rf "$PANEL_DIR/extensions/$id/node_modules"
-    ln -sfn ../alfa-theme/node_modules "$PANEL_DIR/extensions/$id/node_modules"
+    rm -rf "$EXT_DIR/$id/node_modules"
+    ln -sfn ../alfa-theme/node_modules "$EXT_DIR/$id/node_modules"
 done
 
 # ---------------------------------------------------------------------------
@@ -266,7 +279,7 @@ fi
 cd "$PANEL_DIR"
 for id in "${EXTENSIONS[@]}"; do
     log "Build + enable $id"
-    "$PHP_BIN" artisan p:extension:dev "extensions/$id" --enable
+    "$PHP_BIN" artisan p:extension:dev "$EXT_DIR/$id" --enable
 done
 
 log "Aktifkan tema alfa-theme"
@@ -307,7 +320,7 @@ fi
 # ---------------------------------------------------------------------------
 log "Set permission dan bersihkan cache"
 for path in \
-    "$PANEL_DIR/extensions" \
+    "$EXT_DIR" \
     "$PANEL_DIR/public/assets/extensions" \
     "$PANEL_DIR/storage/app/extensions-tmp" \
     "$PANEL_DIR/storage/logs"; do

@@ -71,6 +71,7 @@ Saat berjalan script akan meminta input satu per satu:
 Link Developer tidak ditanya; otomatis memakai `https://t.me/ALFA21L` dan disimpan ke theme setting `dev_url`.
 
 Script akan:
+- menyiapkan folder `extensions/` kalau belum ada (ikut config `extensions.directory`, fallback `/var/www/pterodactyl/extensions`),
 - download tarball repo dari GitHub ke folder temp (tanpa `git clone`),
 - backup `.env` dan `extensions/alfa-*` lama ke `/tmp/opencode/alfa-install-backup-<timestamp>`,
 - copy 7 extension ke `/var/www/pterodactyl/extensions/`,

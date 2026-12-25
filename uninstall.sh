@@ -110,7 +110,15 @@ fi
 [[ -d "$PANEL_DIR" ]] || fail "Folder panel tidak ditemukan: $PANEL_DIR"
 [[ -f "$PANEL_DIR/artisan" ]] || fail "File artisan tidak ditemukan di: $PANEL_DIR"
 [[ -f "$PANEL_DIR/.env" ]] || fail "File .env tidak ditemukan di: $PANEL_DIR"
-[[ -d "$PANEL_DIR/extensions" ]] || fail "Folder extensions tidak ditemukan di: $PANEL_DIR/extensions"
+
+# Path extension ikut config panel (extensions.directory), fallback ke <panel>/extensions.
+EXT_DIR="$("$PHP_BIN" "$PANEL_DIR/artisan" tinker --execute='echo "ALFA_EXT_DIR=".config("extensions.directory");' 2>/dev/null | tr -d '\r' | sed -n 's/^ALFA_EXT_DIR=//p' | head -n 1 || true)"
+if [[ -z "$EXT_DIR" ]]; then
+    EXT_DIR="$PANEL_DIR/extensions"
+fi
+if [[ "$EXT_DIR" != /* ]]; then
+    EXT_DIR="$PANEL_DIR/${EXT_DIR#./}"
+fi
 
 # ---------------------------------------------------------------------------
 # 1. Pilihan hapus data tabel
@@ -139,8 +147,8 @@ BACKUP_DIR="$BACKUP_ROOT/alfa-uninstall-backup-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$BACKUP_DIR"
 cp -a "$PANEL_DIR/.env" "$BACKUP_DIR/.env"
 for id in "${EXTENSIONS[@]}"; do
-    if [[ -d "$PANEL_DIR/extensions/$id" ]]; then
-        cp -a "$PANEL_DIR/extensions/$id" "$BACKUP_DIR/$id"
+    if [[ -d "$EXT_DIR/$id" ]]; then
+        cp -a "$EXT_DIR/$id" "$BACKUP_DIR/$id"
     fi
 done
 log "Backup .env dan extension: $BACKUP_DIR"
@@ -170,9 +178,9 @@ for id in "${EXTENSIONS[@]}"; do
         fi
     else
         log "Skip $id (tidak terpasang)"
-        if [[ -d "$PANEL_DIR/extensions/$id" || -d "$PANEL_DIR/public/assets/extensions/$id" ]]; then
+        if [[ -d "$EXT_DIR/$id" || -d "$PANEL_DIR/public/assets/extensions/$id" ]]; then
             log "Bersihkan sisa file $id"
-            rm -rf "$PANEL_DIR/extensions/$id" "$PANEL_DIR/public/assets/extensions/$id"
+            rm -rf "$EXT_DIR/$id" "$PANEL_DIR/public/assets/extensions/$id"
         fi
     fi
 done
@@ -230,7 +238,7 @@ fi
 # ---------------------------------------------------------------------------
 log "Set permission dan bersihkan cache"
 for path in \
-    "$PANEL_DIR/extensions" \
+    "$EXT_DIR" \
     "$PANEL_DIR/public/assets/extensions" \
     "$PANEL_DIR/storage/app/extensions-tmp" \
     "$PANEL_DIR/storage/logs"; do
