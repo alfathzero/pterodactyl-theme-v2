@@ -5,9 +5,12 @@ namespace AlfaLeaderboard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Pterodactyl\Models\Server;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
 
 class LeaderboardCollector
 {
+    private int $diskTimeout = 5;
+
     public function collect(): int
     {
         $stats = $this->dockerStats();
@@ -88,7 +91,11 @@ class LeaderboardCollector
         if (! is_dir($path)) {
             return 0;
         }
-        $result = Process::timeout(3)->run(['du', '-sm', $path]);
+        try {
+            $result = Process::timeout($this->diskTimeout)->run(['du', '-sm', $path]);
+        } catch (ProcessTimedOutException) {
+            return 0;
+        }
         if ($result->failed()) {
             return 0;
         }
