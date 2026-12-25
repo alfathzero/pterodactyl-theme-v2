@@ -7,10 +7,18 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Pterodactyl\Facades\Extensions;
 
 class ChatController
 {
     private const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+
+    private function settingInt(string $key, int $default, int $min, int $max): int
+    {
+        $value = Extensions::settings('alfa-chat')->get($key);
+
+        return min($max, max($min, is_numeric($value) ? (int) $value : $default));
+    }
 
     public function index(Request $request): JsonResponse
     {
@@ -29,7 +37,7 @@ class ChatController
         $rows = DB::table('alfa_chat_messages as m')
             ->join('users as u', 'u.id', '=', 'm.user_id')
             ->orderByDesc('m.id')
-            ->limit(100)
+            ->limit($this->settingInt('message_limit', 100, 20, 500))
             ->get([
                 'm.id', 'm.user_id', 'm.body', 'm.created_at', 'm.updated_at',
                 'u.username', 'u.root_admin', 'u.avatar',
@@ -89,7 +97,7 @@ class ChatController
     {
         $user = $request->user();
         $data = $request->validate([
-            'body' => ['required', 'string', 'min:1', 'max:2000'],
+            'body' => ['required', 'string', 'min:1', 'max:' . $this->settingInt('max_message_length', 2000, 100, 10000)],
         ]);
 
         $mute = DB::table('alfa_chat_mutes')->where('user_id', $user->id)->first();

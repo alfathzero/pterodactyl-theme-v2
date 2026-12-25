@@ -25,6 +25,8 @@ class GuardAdminWeb
 
         if (in_array($request->method(), ['GET', 'HEAD'], true)
             && MainAdmin::matches($request->path(), MainAdmin::UI_PREFIXES)) {
+            MainAdmin::logDenied($request, 'web');
+
             return response()->view('ext-alfa-admin-guard::lock', [
                 'message' => MainAdmin::MESSAGE,
             ], 503);

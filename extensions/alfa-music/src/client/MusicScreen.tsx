@@ -13,6 +13,8 @@ type Track = {
 type Quota = {
     max_tracks: number;
     max_bytes: number;
+    max_upload_mb: number;
+    allowed_formats: string[];
     used_bytes: number;
     used_tracks: number;
 };
@@ -99,6 +101,8 @@ export default function MusicScreen() {
 
     const quota = data?.quota;
     const pct = quota ? Math.min(100, Math.round((quota.used_bytes / quota.max_bytes) * 100)) : 0;
+    const formats = quota?.allowed_formats?.length ? quota.allowed_formats : ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'];
+    const accept = formats.map((format) => '.' + format).join(',');
 
     return (
         <div className='alfa-m-shell'>
@@ -110,7 +114,7 @@ export default function MusicScreen() {
                     </div>
                     <label className={`alfa-m-upload ${busy ? 'is-busy' : ''}`}>
                         {busy ? 'Mengupload…' : '+ Upload Lagu'}
-                        <input ref={input} type='file' accept='.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,audio/*' onChange={upload} disabled={busy} />
+                        <input ref={input} type='file' accept={`${accept},audio/*`} onChange={upload} disabled={busy} />
                     </label>
                 </div>
 
@@ -142,7 +146,7 @@ export default function MusicScreen() {
                 <div className='alfa-m-list'>
                     {!data && <div className='alfa-m-empty'>Memuat playlist…</div>}
                     {data && data.tracks.length === 0 && (
-                        <div className='alfa-m-empty'>Belum ada lagu. Upload mp3/wav/ogg maks 25 MB, kuota 25 lagu / 300 MB.</div>
+                        <div className='alfa-m-empty'>Belum ada lagu. Upload {formats.join('/')} maks {quota?.max_upload_mb ?? 25} MB, kuota {quota?.max_tracks ?? 25} lagu / {Math.round((quota?.max_bytes ?? 300 * 1024 * 1024) / 1024 / 1024)} MB.</div>
                     )}
                     {data?.tracks.map((track) => (
                         <div key={track.id} className={`alfa-m-row ${current === track.id ? 'is-playing' : ''}`}>

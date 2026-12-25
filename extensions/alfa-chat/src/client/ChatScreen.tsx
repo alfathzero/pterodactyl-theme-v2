@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { chatApi } from './api';
+import { getAlfaChatConfig } from './config';
 
 type Reaction = { emoji: string; count: number; mine: boolean };
 type Message = {
@@ -56,6 +57,7 @@ function beep() {
 }
 
 export default function ChatScreen({ visible = true, onRead }: { visible?: boolean; onRead?: (id: number) => void } = {}) {
+    const { poll_seconds, max_message_length } = getAlfaChatConfig();
     const [data, setData] = useState<ChatData | null>(null);
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
@@ -96,9 +98,9 @@ export default function ChatScreen({ visible = true, onRead }: { visible?: boole
     useEffect(() => {
         if (!visible) return;
         load();
-        const timer = window.setInterval(() => load(true), 2500);
+        const timer = window.setInterval(() => load(true), poll_seconds * 1000);
         return () => window.clearInterval(timer);
-    }, [notify, visible]);
+    }, [notify, visible, poll_seconds]);
 
     useEffect(() => {
         if (visible && data) onRead?.(data.messages.at(-1)?.id ?? 0);
@@ -274,7 +276,7 @@ export default function ChatScreen({ visible = true, onRead }: { visible?: boole
                         value={input}
                         onChange={(event) => setInput(event.target.value)}
                         placeholder={muted ? 'Kamu sedang di-mute…' : 'Tulis pesan… (Enter kirim, Shift+Enter baris baru)'}
-                        maxLength={2000}
+                        maxLength={max_message_length}
                         rows={2}
                         disabled={muted}
                         onKeyDown={(event) => {

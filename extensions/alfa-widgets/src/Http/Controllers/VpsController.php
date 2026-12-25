@@ -5,18 +5,20 @@ namespace AlfaWidgets\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Pterodactyl\Facades\Extensions;
 
 class VpsController
 {
     public function __invoke(Request $request): JsonResponse
     {
         abort_unless($request->user()?->root_admin, 403);
+        $cacheSeconds = min(60, max(1, (int) (Extensions::settings('alfa-widgets')->get('vps_cache_seconds') ?? 14)));
         $key = 'alfa-widgets:vps:'.gethostname();
-        $data = Cache::lock($key.':lock', 3)->block(1, function () use ($key) {
+        $data = Cache::lock($key.':lock', 3)->block(1, function () use ($key, $cacheSeconds) {
             $now = time();
             $last = Cache::get($key);
             $age = $now - ($last['data']['at'] ?? 0);
-            if ($age >= 0 && $age < 14) {
+            if ($age >= 0 && $age < $cacheSeconds) {
                 return $last['data'];
             }
 

@@ -23,6 +23,8 @@ class GuardAdminApi
         }
 
         if (MainAdmin::matches($request->path(), MainAdmin::API_PREFIXES)) {
+            MainAdmin::logDenied($request, 'api');
+
             return response()->json([
                 'message' => MainAdmin::MESSAGE,
                 'code' => 'AREA_SENSITIVE_FORBIDDEN',

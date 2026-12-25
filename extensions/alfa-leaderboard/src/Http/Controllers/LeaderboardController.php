@@ -6,15 +6,21 @@ use AlfaLeaderboard\LeaderboardCollector;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Pterodactyl\Facades\Extensions;
 
 class LeaderboardController
 {
     public function top(Request $request, LeaderboardCollector $collector): JsonResponse
     {
+        $settings = Extensions::settings('alfa-leaderboard');
+        $defaultMetric = in_array($settings->get('default_metric'), ['cpu', 'memory', 'disk'], true)
+            ? $settings->get('default_metric')
+            : 'cpu';
+        $defaultLimit = min(50, max(5, (int) ($settings->get('default_limit') ?? 10)));
         $metric = in_array($request->query('metric'), ['cpu', 'memory', 'disk'], true)
             ? $request->query('metric')
-            : 'cpu';
-        $limit = min(50, max(5, (int) $request->query('limit', 10)));
+            : $defaultMetric;
+        $limit = min(50, max(5, (int) $request->query('limit', $defaultLimit)));
         $column = match ($metric) {
             'memory' => 'memory_mb',
             'disk' => 'disk_mb',

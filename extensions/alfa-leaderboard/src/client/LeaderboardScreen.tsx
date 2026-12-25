@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { leaderboardApi } from './api';
+import { getAlfaLeaderboardConfig, type LeaderboardMetric } from './config';
 
 type Row = { uuid: string; name: string; owner: string | null; cpu: number; memory: number; disk: number };
 type Data = { metric: string; limit: number; collected_at: string | null; rows: Row[] };
@@ -11,10 +12,12 @@ const metrics = [
 ];
 
 export default function LeaderboardScreen({ visible = true, floating = false } = {}) {
-    const [metric, setMetric] = useState('cpu');
-    const [limit, setLimit] = useState(10);
+    const config = getAlfaLeaderboardConfig();
+    const [metric, setMetric] = useState<LeaderboardMetric>(config.default_metric);
+    const [limit, setLimit] = useState(config.default_limit);
     const [data, setData] = useState<Data | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const limitOptions = Array.from(new Set([...([5, 10, 20, 50]), config.default_limit])).sort((a, b) => a - b);
 
     useEffect(() => {
         if (!visible) return;
@@ -30,9 +33,9 @@ export default function LeaderboardScreen({ visible = true, floating = false } =
         };
         setData(null);
         load();
-        const timer = window.setInterval(load, 10000);
+        const timer = window.setInterval(load, config.refresh_seconds * 1000);
         return () => { active = false; window.clearInterval(timer); };
-    }, [metric, limit, visible]);
+    }, [metric, limit, visible, config.refresh_seconds]);
 
     const active = metrics.find((item) => item.key === metric)!;
     const valueOf = (row: Row) => (metric === 'cpu' ? row.cpu : metric === 'memory' ? row.memory : row.disk);
@@ -43,7 +46,7 @@ export default function LeaderboardScreen({ visible = true, floating = false } =
                 <div className='alfa-l-head'>
                     <div>
                         <h1>🏆 Leaderboard Server</h1>
-                        <p>Top {limit} server berdasarkan pemakaian live · refresh 10 detik</p>
+                        <p>Top {limit} server berdasarkan pemakaian live · refresh {config.refresh_seconds} detik</p>
                     </div>
                     <div className='alfa-l-controls'>
                         {metrics.map((item) => (
@@ -57,8 +60,9 @@ export default function LeaderboardScreen({ visible = true, floating = false } =
                             </button>
                         ))}
                         <select value={limit} onChange={(event) => setLimit(Number(event.target.value))}>
-                            <option value={10}>Top 10</option>
-                            <option value={20}>Top 20</option>
+                            {limitOptions.map((option) => (
+                                <option key={option} value={option}>Top {option}</option>
+                            ))}
                         </select>
                     </div>
                 </div>

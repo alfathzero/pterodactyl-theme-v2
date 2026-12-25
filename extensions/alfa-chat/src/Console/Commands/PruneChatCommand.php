@@ -4,16 +4,21 @@ namespace AlfaChat\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Pterodactyl\Facades\Extensions;
 
 class PruneChatCommand extends Command
 {
-    protected $signature = 'alfa-chat:prune {--hours=24}';
+    protected $signature = 'alfa-chat:prune {--hours= : Hapus pesan lebih lama dari N jam (default dari setting, 24)}';
 
     protected $description = 'Hapus pesan chat Alfa yang lebih lama dari N jam';
 
     public function handle(): int
     {
-        $hours = max(1, (int) $this->option('hours'));
+        $option = $this->option('hours');
+        $hours = $option !== null && $option !== ''
+            ? (int) $option
+            : (int) (Extensions::settings('alfa-chat')->get('prune_hours') ?? 24);
+        $hours = max(1, min(720, $hours));
         $cutoff = now()->subHours($hours);
 
         $ids = DB::table('alfa_chat_messages')->where('created_at', '<', $cutoff)->pluck('id');

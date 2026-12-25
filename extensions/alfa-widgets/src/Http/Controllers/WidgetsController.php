@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Pterodactyl\Facades\Extensions;
 use Pterodactyl\Models\Server;
 
 class WidgetsController
@@ -91,10 +92,11 @@ class WidgetsController
 
     public function announcements(): JsonResponse
     {
+        $limit = min(100, max(1, (int) (Extensions::settings('alfa-widgets')->get('announcement_limit') ?? 20)));
         $items = DB::table('alfa_announcements')
             ->where('active', true)
             ->orderByDesc('id')
-            ->limit(20)
+            ->limit($limit)
             ->get(['id', 'message', 'created_at']);
 
         return new JsonResponse(['announcements' => $items]);

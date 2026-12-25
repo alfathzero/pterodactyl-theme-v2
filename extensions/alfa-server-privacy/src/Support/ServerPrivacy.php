@@ -15,6 +15,8 @@ final class ServerPrivacy
 {
     public const string GLOBAL_SCOPE = 'alfa_server_privacy';
 
+    private static ?int $loggedRequest = null;
+
     public const string OWNER_MESSAGE = 'Anda tidak dapat menetapkan pemilik server ke pengguna lain.';
 
     /**
@@ -51,6 +53,20 @@ final class ServerPrivacy
         }
 
         $builder->where('servers.owner_id', $id);
+
+        self::logOnce('scope');
+    }
+
+    private static function logOnce(string $reason): void
+    {
+        $request = request();
+        $rid = spl_object_id($request);
+        if (self::$loggedRequest === $rid) {
+            return;
+        }
+        self::$loggedRequest = $rid;
+
+        MainAdmin::logDenied($request, $reason);
     }
 
     public static function guardSave(Server $server): void
@@ -66,6 +82,8 @@ final class ServerPrivacy
             }
 
             if ($server->isDirty('owner_id') && (int) $server->owner_id !== $id) {
+                self::logOnce('owner-change');
+
                 throw new AccessDeniedHttpException(self::OWNER_MESSAGE);
             }
 
@@ -73,6 +91,8 @@ final class ServerPrivacy
         }
 
         if ((int) $server->owner_id !== $id) {
+            self::logOnce('create-owner');
+
             throw new AccessDeniedHttpException(self::OWNER_MESSAGE);
         }
     }
@@ -85,6 +105,8 @@ final class ServerPrivacy
         }
 
         if ((int) $server->owner_id !== $id) {
+            self::logOnce('delete');
+
             throw self::notFound($server);
         }
     }
@@ -105,6 +127,8 @@ final class ServerPrivacy
             ->exists();
 
         if ($hasServers) {
+            self::logOnce('user-delete');
+
             throw new DisplayException(trans('admin/user.exceptions.user_has_servers'));
         }
     }

@@ -7,16 +7,31 @@ Port `pterodactyl-theme v1.1.15` ke extension/theme system Pterodactyl 2.0. Semu
 | Paket | Tipe | Fitur |
 |---|---|---|
 | `alfa-theme` | theme | Glass UI, aurora background, skin React, login globe 3D, orb menu, announcement island, music mini player, dashboard server cards |
-| `alfa-widgets` | extension | Widget dashboard (status jaringan, server saya, kuota, traffic) + admin pengumuman `/admin/widgets` |
-| `alfa-chat` | extension | Chat room `/account/chat` (polling, reaksi, mute admin, prune 24h) |
-| `alfa-leaderboard` | extension | Top CPU/RAM/Disk `/account/leaderboard` + `alfa-leaderboard:collect` tiap menit |
-| `alfa-music` | extension | Playlist privat per akun `/account/music` + mini player orb |
-| `alfa-admin-guard` | extension | Kunci area admin sensitif (nodes, locations, databases, mounts, eggs, settings, extensions, themes, widgets) khusus Admin Utama; admin lain dapat 503 + teks "Maaf area sensitif di larang di akses" |
-| `alfa-server-privacy` | extension | Mode privasi server: admin non-utama hanya bisa melihat/mengelola server miliknya sendiri (UI, Admin API, Application API/ptla, Client API, widget dashboard) |
+| `alfa-widgets` | extension | Widget dashboard (status jaringan, server saya, kuota, traffic) + admin pengumuman `/panel/widgets`; setting refresh/cache VPS dan batas pengumuman |
+| `alfa-chat` | extension | Chat room `/account/chat` (polling, reaksi, mute admin, prune terjadwal); setting interval polling, batas pesan, panjang pesan, retensi |
+| `alfa-leaderboard` | extension | Top CPU/RAM/Disk `/account/leaderboard` + `alfa-leaderboard:collect`; setting metrik/limit/refresh awal dan interval collector |
+| `alfa-music` | extension | Playlist privat per akun `/account/music` + mini player orb; setting kuota lagu/MB dan format yang diizinkan |
+| `alfa-admin-guard` | extension | Kunci area admin sensitif (nodes, locations, databases, mounts, eggs, settings, extensions, themes, widgets) khusus Admin Utama; admin lain dapat 503 + teks "Maaf area sensitif di larang di akses"; setting ID Admin Utama + log penolakan |
+| `alfa-server-privacy` | extension | Mode privasi server: admin non-utama hanya bisa melihat/mengelola server miliknya sendiri (UI, Admin API, Application API/ptla, Client API, widget dashboard); setting log pembatasan |
+
+## Pengaturan Extension
+
+Semua extension di atas punya schema settings yang tampil di modal **Settings** halaman `/panel/extensions` (desktop & HP). Admin Utama bisa mengubah nilai lewat modal atau API `/api/admin/extensions/<id>/settings`.
+
+| Extension | Field (default) |
+|---|---|
+| `alfa-chat` | `poll_seconds` 3 (1–30), `message_limit` 100 (20–500), `max_message_length` 2000 (100–10000), `prune_hours` 24 (1–720) |
+| `alfa-widgets` | `vps_refresh_seconds` 15 (5–120), `vps_cache_seconds` 14 (1–60), `announcement_limit` 20 (1–100) |
+| `alfa-leaderboard` | `default_metric` `cpu`/`memory`/`disk` (default `cpu`), `default_limit` 10 (5–50), `refresh_seconds` 10 (5–120), `collect_every_minutes` 1/5/15/30 (default 1) |
+| `alfa-music` | `max_tracks` 25 (1–500), `max_total_mb` 300 (10–10240), `max_upload_mb` 25 (1–200), `allowed_formats` semua format (`mp3, wav, ogg, m4a, aac, flac, opus`) |
+| `alfa-admin-guard` | `main_admin_id` dari `PANEL_MAIN_ADMIN_ID` (wajib user ada, min 1), `log_denied` off, `log_channel` `single`/`daily` (default `single`) |
+| `alfa-server-privacy` | `log_denied` off, `log_channel` `single`/`daily` (default `single`) |
+
+Field frontend (`poll_seconds`, `max_message_length`, `vps_refresh_seconds`, `default_metric`, `default_limit`, `refresh_seconds`, `max_tracks`, `max_total_mb`, `max_upload_mb`, `allowed_formats`) dikirim ke bundle lewat `ctx.config`; nilai default sama dengan perilaku sebelumnya.
 
 ## Admin Guard
 
-Set ID Admin Utama di `/var/www/pterodactyl/.env` (default 1; kosong/<=0 = fail-closed kunci semua admin):
+Set ID Admin Utama di modal **Settings → Alfa Admin Guard** (`main_admin_id`) atau fallback `/var/www/pterodactyl/.env` (default 1; kosong/<=0 = fail-closed kunci semua admin):
 
 ```bash
 PANEL_MAIN_ADMIN_ID=1
@@ -26,7 +41,7 @@ Area terlarang hanya terbuka untuk Admin Utama; menu tampil bergembok dan akses 
 
 ## Mode Privasi Server
 
-Menggunakan ID Admin Utama yang sama (`PANEL_MAIN_ADMIN_ID=1`; kosong/<=0 = fail-closed, semua root admin dibatasi ke server sendiri).
+Menggunakan ID Admin Utama dari setting `alfa-admin-guard.main_admin_id` (fallback `PANEL_MAIN_ADMIN_ID=1` bila guard nonaktif; kosong/<=0 = fail-closed, semua root admin dibatasi ke server sendiri). Log pembatasan opsional lewat field `log_denied`/`log_channel` di modal Settings Alfa Server Privacy.
 
 | Aktor | Akses server |
 |---|---|

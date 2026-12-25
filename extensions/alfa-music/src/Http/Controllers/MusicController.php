@@ -6,13 +6,29 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Pterodactyl\Facades\Extensions;
 
 class MusicController
 {
-    private const MAX_TRACKS = 25;
-    private const MAX_BYTES = 300 * 1024 * 1024;
-    private const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
     private const ALLOWED = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'];
+
+    private function limitInt(string $key, int $default, int $min, int $max): int
+    {
+        $value = Extensions::settings('alfa-music')->get($key);
+
+        return min($max, max($min, is_numeric($value) ? (int) $value : $default));
+    }
+
+    /** @return list<string> */
+    private function allowedFormats(): array
+    {
+        $value = Extensions::settings('alfa-music')->get('allowed_formats');
+        if (! is_array($value)) {
+            return self::ALLOWED;
+        }
+
+        return array_values(array_filter(self::ALLOWED, fn (string $format): bool => in_array($format, $value, true)));
+    }
 
     public function index(Request $request): JsonResponse
     {
@@ -21,6 +37,7 @@ class MusicController
             ->where('user_id', $user->id)
             ->orderByDesc('id')
             ->get(['id', 'title', 'filename', 'mime', 'size', 'created_at']);
+        $maxTotalMb = $this->limitInt('max_total_mb', 300, 10, 10240);
 
         return new JsonResponse([
             'tracks' => $tracks->map(fn ($track) => [
@@ -32,8 +49,10 @@ class MusicController
                 'url' => '/extensions/alfa-music/stream/' . $track->id,
             ]),
             'quota' => [
-                'max_tracks' => self::MAX_TRACKS,
-                'max_bytes' => self::MAX_BYTES,
+                'max_tracks' => $this->limitInt('max_tracks', 25, 1, 500),
+                'max_bytes' => $maxTotalMb * 1024 * 1024,
+                'max_upload_mb' => $this->limitInt('max_upload_mb', 25, 1, 200),
+                'allowed_formats' => $this->allowedFormats(),
                 'used_bytes' => (int) $tracks->sum('size'),
                 'used_tracks' => $tracks->count(),
             ],
@@ -47,22 +66,31 @@ class MusicController
             return new JsonResponse(['message' => 'File musik tidak valid.'], 422);
         }
 
+        $maxTracks = $this->limitInt('max_tracks', 25, 1, 500);
+        $maxTotalMb = $this->limitInt('max_total_mb', 300, 10, 10240);
+        $maxUploadMb = $this->limitInt('max_upload_mb', 25, 1, 200);
+        $allowed = $this->allowedFormats();
+
         $file = $request->file('file');
         $extension = strtolower($file->getClientOriginalExtension());
-        if (! in_array($extension, self::ALLOWED, true)) {
-            return new JsonResponse(['message' => 'Format tidak didukung. Pakai mp3, wav, ogg, m4a, aac, flac, atau opus.'], 422);
+        if ($allowed === [] || ! in_array($extension, $allowed, true)) {
+            $message = $allowed === []
+                ? 'Tidak ada format lagu yang diizinkan admin.'
+                : 'Format tidak didukung. Pakai ' . implode(', ', $allowed) . '.';
+
+            return new JsonResponse(['message' => $message], 422);
         }
-        if ($file->getSize() > self::MAX_UPLOAD_BYTES) {
-            return new JsonResponse(['message' => 'Maksimal 25 MB per lagu.'], 422);
+        if ($file->getSize() > $maxUploadMb * 1024 * 1024) {
+            return new JsonResponse(['message' => "Maksimal {$maxUploadMb} MB per lagu."], 422);
         }
 
         $usedTracks = DB::table('alfa_music_tracks')->where('user_id', $user->id)->count();
         $usedBytes = (int) DB::table('alfa_music_tracks')->where('user_id', $user->id)->sum('size');
-        if ($usedTracks >= self::MAX_TRACKS) {
-            return new JsonResponse(['message' => 'Kuota 25 lagu per akun sudah penuh.'], 422);
+        if ($usedTracks >= $maxTracks) {
+            return new JsonResponse(['message' => "Kuota {$maxTracks} lagu per akun sudah penuh."], 422);
         }
-        if ($usedBytes + $file->getSize() > self::MAX_BYTES) {
-            return new JsonResponse(['message' => 'Kuota 300 MB per akun sudah penuh.'], 422);
+        if ($usedBytes + $file->getSize() > $maxTotalMb * 1024 * 1024) {
+            return new JsonResponse(['message' => "Kuota {$maxTotalMb} MB per akun sudah penuh."], 422);
         }
 
         $directory = storage_path('app/private/alfa-music/' . $user->id);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, BarChart3, Globe2, Server, Users } from 'lucide-react';
 import { api } from './api';
+import { getAlfaWidgetsConfig } from './config';
 import ProfileHero from './ProfileHero';
 
 type Overview = {
@@ -59,6 +60,7 @@ type Sample = {
 };
 
 function Vps() {
+    const { vps_refresh_seconds } = getAlfaWidgetsConfig();
     const [sample, setSample] = useState<Sample | null>(null);
     const [failed, setFailed] = useState(false);
     useEffect(() => {
@@ -79,21 +81,21 @@ function Vps() {
             }
         };
         refresh();
-        const timer = window.setInterval(refresh, 15000);
+        const timer = window.setInterval(refresh, vps_refresh_seconds * 1000);
         document.addEventListener('visibilitychange', refresh);
         return () => {
             request?.abort();
             window.clearInterval(timer);
             document.removeEventListener('visibilitychange', refresh);
         };
-    }, []);
+    }, [vps_refresh_seconds]);
 
     const up = sample?.uptime;
     return <section className='alfa-w-card alfa-vps'>
         <div className='alfa-w-head'>
             <span className='alfa-w-icon is-cyan'><Activity size={16} /></span>
             <h3>VPS Real-Time</h3>
-            <span className='alfa-w-count'>Host panel · 15 dtk</span>
+            <span className='alfa-w-count'>Host panel · {vps_refresh_seconds} dtk</span>
         </div>
         {failed ? <span role='status'>Data VPS belum tersedia. Mencoba lagi…</span> : !sample ? 'Memuat…' : <>
             <div className='alfa-vps-grid'>
