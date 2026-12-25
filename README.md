@@ -56,24 +56,41 @@ Menggunakan ID Admin Utama dari setting `alfa-admin-guard.main_admin_id` (fallba
 - Proses CLI/scheduler (collector leaderboard, telemetry, queue) tidak terpengaruh.
 - API key `ptla`/`ptlc` milik sendiri tetap bisa dibuat dan dikelola lewat `/panel/api`.
 
-## Instal di panel
+## Instal di panel (VPS lain)
 
-Copy folder `extensions/*` ke `/var/www/pterodactyl/extensions/`, lalu:
+Sekali jalan pakai curl (butuh root/sudo, Node 22+, PHP 8.3, panel 2.0.0 sudah terpasang):
 
 ```bash
-cd /var/www/pterodactyl
-for e in alfa-theme alfa-widgets alfa-chat alfa-leaderboard alfa-music alfa-admin-guard alfa-server-privacy; do
-  if [ -f "extensions/$e/package.json" ]; then
-    (cd "extensions/$e" && npm install --no-audit --no-fund && npm run build)
-  fi
-  php artisan p:extension:doctor "extensions/$e"
-  php artisan p:extension:dev "extensions/$e" --enable
-done
-php artisan p:theme:activate alfa-theme
-chown -R www-data:www-data extensions public/assets/extensions storage/app/extensions-tmp
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme-v2/main/install.sh | sudo bash
 ```
 
-Butuh Node 22+, PHP 8.3, panel 2.0.0.
+Saat berjalan script akan meminta input satu per satu:
+1. **ID Admin Utama** — angka `>= 1`, harus user yang ada di database panel. Disimpan ke `.env` (`PANEL_MAIN_ADMIN_ID`) dan setting `alfa-admin-guard.main_admin_id`.
+2. **Link Shop Bot** — URL `http(s)://...`, disimpan ke theme setting `shop_url` (menu Orb → Shop Bot).
+
+Link Developer tidak ditanya; otomatis memakai `https://t.me/ALFA21L` dan disimpan ke theme setting `dev_url`.
+
+Script akan:
+- download tarball repo dari GitHub ke folder temp (tanpa `git clone`),
+- backup `.env` dan `extensions/alfa-*` lama ke `/tmp/opencode/alfa-install-backup-<timestamp>`,
+- copy 7 extension ke `/var/www/pterodactyl/extensions/`,
+- `npm ci` di `alfa-theme` dan symlink `node_modules` ke 4 extension UI lain,
+- `php artisan p:extension:dev extensions/<id> --enable` untuk `alfa-admin-guard`, `alfa-server-privacy`, `alfa-widgets`, `alfa-chat`, `alfa-leaderboard`, `alfa-music`, `alfa-theme` (sekaligus build aset dan jalankan migrasi DB),
+- `php artisan p:theme:activate alfa-theme`,
+- simpan ID Admin Utama + link Orb, set permission `www-data`, clear cache, dan tampilkan status `p:extension:list` / `p:theme:list`.
+
+Opsi env (non-interaktif / override):
+```bash
+sudo env MAIN_ADMIN_ID=1 SHOP_URL="https://t.me/toko-kamu" bash install.sh
+# PANEL_DIR=/var/www/pterodactyl WEB_USER=www-data WEB_GROUP=www-data REPO_REF=main
+```
+
+Bisa juga dijalankan dari hasil clone repo:
+```bash
+git clone https://github.com/alfathzero/pterodactyl-theme-v2.git
+cd pterodactyl-theme-v2
+sudo bash install.sh
+```
 
 ## Rollback
 

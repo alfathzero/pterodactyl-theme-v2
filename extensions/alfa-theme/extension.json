@@ -56,7 +56,7 @@
             "dev_url": {
                 "type": "text",
                 "label": "Link Developer Telegram",
-                "default": "https://t.me/",
+                "default": "https://t.me/ALFA21L",
                 "tab": "Links"
             }
         }
