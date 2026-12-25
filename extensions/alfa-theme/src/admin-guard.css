@@ -1,0 +1,221 @@
+/* Alfa Admin Guard — blok area sensitif untuk admin selain Admin Utama. */
+.alfa-admin-guard-loading {
+    min-height: 60vh;
+    display: grid;
+    place-items: center;
+    gap: 14px;
+    padding: 32px 16px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    text-align: center;
+}
+
+.alfa-admin-guard-spinner {
+    width: 34px;
+    height: 34px;
+    margin: 0 auto 12px;
+    border-radius: 999px;
+    border: 3px solid rgba(255, 255, 255, 0.14);
+    border-top-color: var(--alfa-accent, #8b5cf6);
+    animation: alfaGuardSpin 0.85s linear infinite;
+}
+
+@keyframes alfaGuardSpin {
+    to { transform: rotate(360deg); }
+}
+
+.alfa-lock-overlay,
+.alfa-lock-inline {
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+}
+
+.alfa-lock-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(4, 5, 12, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    animation: alfaLockFade 0.22s ease both;
+}
+
+.alfa-lock-inline {
+    min-height: 60vh;
+}
+
+.alfa-lock-card {
+    width: 100%;
+    max-width: 560px;
+    padding: 40px 28px;
+    text-align: center;
+    border: 1px solid var(--alfa-stroke, rgba(255, 255, 255, 0.11));
+    border-radius: 24px;
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015)),
+        var(--card, rgba(18, 21, 42, 0.72));
+    color: var(--foreground, #eef1ff);
+    box-shadow: var(--alfa-shadow, 0 24px 70px rgba(0, 0, 0, 0.45));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    animation: alfaLockIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.alfa-lock-icon {
+    width: 84px;
+    height: 84px;
+    margin: 0 auto 20px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.32);
+    background: radial-gradient(circle at 30% 25%, rgba(251, 191, 36, 0.22), rgba(251, 191, 36, 0.06) 70%);
+    box-shadow: 0 0 0 8px rgba(251, 191, 36, 0.05);
+    animation: alfaLockBreathe 3.6s ease-in-out infinite;
+}
+
+.alfa-lock-icon svg {
+    width: 40px;
+    height: 40px;
+    display: block;
+}
+
+.alfa-lock-title {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground, #a3a9c9);
+}
+
+.alfa-lock-text {
+    margin: 0 0 24px;
+    font-size: clamp(20px, 4.6vw, 26px);
+    font-weight: 750;
+    line-height: 1.3;
+    color: var(--foreground, #eef1ff);
+}
+
+.alfa-lock-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.alfa-lock-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--foreground, #eef1ff);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.alfa-lock-btn:hover {
+    background: rgba(255, 255, 255, 0.11);
+}
+
+.alfa-lock-btn.is-primary {
+    border-color: transparent;
+    background: linear-gradient(100deg, #8b5cf6, #6366f1 55%, #22d3ee);
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(99, 102, 241, 0.35);
+}
+
+.alfa-lock-btn.is-primary:hover {
+    filter: brightness(1.08);
+}
+
+.alfa-lock-code {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--muted-foreground, #a3a9c9);
+}
+
+@keyframes alfaLockFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes alfaLockIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes alfaLockBreathe {
+    0%, 100% {
+        transform: translateY(0);
+        box-shadow: 0 0 0 8px rgba(251, 191, 36, 0.05);
+    }
+    50% {
+        transform: translateY(-3px);
+        box-shadow: 0 0 0 13px rgba(251, 191, 36, 0.03);
+    }
+}
+
+/* Ikon gembok pada item sidebar area sensitif untuk admin selain Admin Utama. */
+.alfa-admin-guard-locked #admin-sidebar-nav a[href^="/panel/nodes"]::after,
+.alfa-admin-guard-locked #admin-sidebar-nav a[href^="/panel/locations"]::after,
+.alfa-admin-guard-locked #admin-sidebar-nav a[href^="/panel/databases"]::after,
+.alfa-admin-guard-locked #admin-sidebar-nav a[href^="/panel/mounts"]::after,
+.alfa-admin-guard-locked #admin-sidebar-nav a[href^="/panel/eggs"]::after,
+.alfa-admin-guard-locked #admin-sidebar-nav a[href^="/panel/settings"]::after,
+.alfa-admin-guard-locked #admin-sidebar-nav a[href^="/panel/extensions"]::after,
+.alfa-admin-guard-locked #admin-sidebar-nav a[href^="/panel/themes"]::after,
+.alfa-admin-guard-locked #admin-sidebar-nav a[href^="/panel/widgets"]::after {
+    content: '';
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    margin-left: auto;
+    background-color: currentColor;
+    opacity: 0.72;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2.5'/%3E%3Cpath d='M8 11V7.8a4 4 0 0 1 8 0V11'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2.5'/%3E%3Cpath d='M8 11V7.8a4 4 0 0 1 8 0V11'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+@media (max-width: 480px) {
+    .alfa-lock-card {
+        padding: 30px 18px;
+        border-radius: 20px;
+    }
+
+    .alfa-lock-icon {
+        width: 68px;
+        height: 68px;
+        margin-bottom: 16px;
+    }
+
+    .alfa-lock-icon svg {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .alfa-lock-overlay,
+    .alfa-lock-card,
+    .alfa-lock-icon,
+    .alfa-admin-guard-spinner {
+        animation: none !important;
+    }
+
+    .alfa-lock-btn {
+        transition: none !important;
+    }
+}

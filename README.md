@@ -11,8 +11,17 @@ Port `pterodactyl-theme v1.1.15` ke extension/theme system Pterodactyl 2.0. Semu
 | `alfa-chat` | extension | Chat room `/account/chat` (polling, reaksi, mute admin, prune 24h) |
 | `alfa-leaderboard` | extension | Top CPU/RAM/Disk `/account/leaderboard` + `alfa-leaderboard:collect` tiap menit |
 | `alfa-music` | extension | Playlist privat per akun `/account/music` + mini player orb |
+| `alfa-admin-guard` | extension | Kunci area admin sensitif (nodes, locations, databases, mounts, eggs, settings, extensions, themes, widgets) khusus Admin Utama; admin lain dapat 503 + teks "Maaf area sensitif di larang di akses" |
 
-Fase 6 (Panel Roles + isolasi + maintenance lock) belum di-port.
+## Admin Guard
+
+Set ID Admin Utama di `/var/www/pterodactyl/.env` (default 1; kosong/<=0 = fail-closed kunci semua admin):
+
+```bash
+PANEL_MAIN_ADMIN_ID=1
+```
+
+Area terlarang hanya terbuka untuk Admin Utama; menu tampil bergembok dan akses langsung menghasilkan HTTP 503. Area Tags, Transfer Server, tab Startup/Mounts server, `/panel/api`, `/panel/servers/new`, `/api/admin/api-keys*`, dan `/api/application/*` tetap terbuka.
 
 ## Instal di panel
 
@@ -20,7 +29,7 @@ Copy folder `extensions/*` ke `/var/www/pterodactyl/extensions/`, lalu:
 
 ```bash
 cd /var/www/pterodactyl
-for e in alfa-theme alfa-widgets alfa-chat alfa-leaderboard alfa-music; do
+for e in alfa-theme alfa-widgets alfa-chat alfa-leaderboard alfa-music alfa-admin-guard; do
   cd "extensions/$e" && npm install --no-audit --no-fund && npm run build && cd ../..
   php artisan p:extension:doctor "extensions/$e"
   php artisan p:extension:dev "extensions/$e" --enable

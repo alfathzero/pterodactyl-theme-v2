@@ -1,0 +1,11 @@
+{
+    "description": "Membatasi area admin sensitif hanya untuk Admin Utama",
+    "autoload": {
+        "psr-4": {
+            "AlfaAdminGuard\\": "src/"
+        }
+    },
+    "config": {
+        "autoloader-suffix": "AlfaAdminGuardExtension"
+    }
+}
