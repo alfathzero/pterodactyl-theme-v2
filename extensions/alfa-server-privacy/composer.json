@@ -1,0 +1,11 @@
+{
+    "description": "Admin non-utama hanya bisa melihat dan mengelola server miliknya sendiri",
+    "autoload": {
+        "psr-4": {
+            "AlfaServerPrivacy\\": "src/"
+        }
+    },
+    "config": {
+        "autoloader-suffix": "AlfaServerPrivacyExtension"
+    }
+}

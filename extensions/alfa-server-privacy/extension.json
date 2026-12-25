@@ -1,0 +1,16 @@
+{
+    "$schema": "./node_modules/@pterodactyl/sdk/manifest.schema.json",
+    "id": "alfa-server-privacy",
+    "name": "Alfa Server Privacy",
+    "version": "1.0.0",
+    "requires": {
+        "panel": "^2.0.0-dev",
+        "php": "^8.3"
+    },
+    "description": "Admin non-utama hanya bisa melihat dan mengelola server miliknya sendiri",
+    "author": "Alfa",
+    "provider": "AlfaServerPrivacy\\AlfaServerPrivacyProvider",
+    "autoload": {
+        "AlfaServerPrivacy\\": "src/"
+    }
+}
