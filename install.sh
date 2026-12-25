@@ -263,6 +263,10 @@ for id in "${UI_EXTENSIONS[@]}"; do
     ln -sfn ../alfa-theme/node_modules "$EXT_DIR/$id/node_modules"
 done
 
+if [[ -d "$PANEL_DIR/packages/sdk" ]] && [[ ! -e "$PANEL_DIR/packages/sdk/node_modules" || -L "$PANEL_DIR/packages/sdk/node_modules" ]]; then
+    ln -sfn "$EXT_DIR/alfa-theme/node_modules" "$PANEL_DIR/packages/sdk/node_modules"
+fi
+
 # ---------------------------------------------------------------------------
 # 6. Update .env
 # ---------------------------------------------------------------------------

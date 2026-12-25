@@ -185,6 +185,14 @@ for id in "${EXTENSIONS[@]}"; do
     fi
 done
 
+# Bersihkan symlink node_modules di packages/sdk jika mengarah ke alfa-theme.
+if [[ -L "$PANEL_DIR/packages/sdk/node_modules" ]]; then
+    SDK_NM_TARGET="$(readlink "$PANEL_DIR/packages/sdk/node_modules" || true)"
+    if [[ "$SDK_NM_TARGET" == *"alfa-theme/node_modules" ]]; then
+        rm -f "$PANEL_DIR/packages/sdk/node_modules"
+    fi
+fi
+
 # Bersihkan sisa setting extension Alfa (termasuk theme.shop_url / theme.dev_url).
 log "Bersihkan setting extension Alfa"
 SETTINGS_OUTPUT="$("$PHP_BIN" "$PANEL_DIR/artisan" tinker --execute='
