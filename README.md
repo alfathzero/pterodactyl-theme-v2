@@ -92,6 +92,28 @@ cd pterodactyl-theme-v2
 sudo bash install.sh
 ```
 
+## Uninstall
+
+Hapus semua extension Alfa Theme v2 dari panel (butuh root/sudo):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme-v2/main/uninstall.sh | sudo bash
+```
+
+Yang dilakukan script:
+- backup `.env` dan `extensions/alfa-*` ke `/tmp/opencode/alfa-uninstall-backup-<timestamp>`,
+- reset tema ke `classic` (`p:theme:reset`),
+- hapus 7 extension `alfa-*` lewat `p:extension:remove <id>` (file, aset publik, setting, record install),
+- opsional hapus tabel data extension (`alfa_chat_*`, `alfa_leaderboard_stats`, `alfa_music_tracks`, `alfa_announcements`, `alfa_visits`) + record migrasinya. Script menanyakan `[y/N]`; non-interaktif pakai `PURGE_DATA=1` untuk hapus atau `PURGE_DATA=0` untuk biarkan,
+- hapus `PANEL_MAIN_ADMIN_ID` dari `.env`,
+- set permission `www-data`, clear cache, restart queue, lalu tampilkan status extension/tema.
+
+Opsi env:
+```bash
+sudo env PURGE_DATA=1 bash uninstall.sh
+# PANEL_DIR=/var/www/pterodactyl WEB_USER=www-data WEB_GROUP=www-data BACKUP_ROOT=/tmp/opencode
+```
+
 ## Rollback
 
 ```bash
