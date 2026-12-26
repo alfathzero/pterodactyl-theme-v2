@@ -9,7 +9,7 @@ export default function AccountLayout({ Default }: ViewProps<'layout.account'>) 
             <Default />
             <AnnouncementIsland />
             <MusicOrb />
-            <Orb />
+            <Orb floating />
         </div>
     );
 }

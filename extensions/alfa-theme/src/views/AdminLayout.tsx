@@ -25,7 +25,7 @@ function Shell({ children, locked = false }: { children: React.ReactNode; locked
             {children}
             <AnnouncementIsland />
             <MusicOrb />
-            <Orb />
+            <Orb floating />
         </div>
     );
 }

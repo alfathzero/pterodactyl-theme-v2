@@ -9,7 +9,7 @@ export default function ServerLayout({ Default }: ViewProps<'layout.server'>) {
             <Default />
             <AnnouncementIsland />
             <MusicOrb />
-            <Orb />
+            <Orb floating />
         </div>
     );
 }
