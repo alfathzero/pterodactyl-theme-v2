@@ -7,7 +7,7 @@
         "panel": "^2.0.0-dev",
         "php": "^8.3"
     },
-    "description": "Membatasi area admin sensitif hanya untuk Admin Utama",
+    "description": "Membatasi area admin sensitif, akun admin, dan endpoint Application API sensitif hanya untuk Admin Utama",
     "author": "Alfa",
     "provider": "AlfaAdminGuard\\AlfaAdminGuardProvider",
     "autoload": {

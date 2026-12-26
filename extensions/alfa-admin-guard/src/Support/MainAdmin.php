@@ -37,6 +37,13 @@ class MainAdmin
         'api/admin/themes',
     ];
 
+    /** Prefix path Application API yang hanya boleh diakses Admin Utama. */
+    public const array APPLICATION_API_PREFIXES = [
+        'api/application/nodes',
+        'api/application/locations',
+        'api/application/eggs',
+    ];
+
     public const string MESSAGE = 'Maaf area sensitif di larang di akses';
 
     public static function id(): int

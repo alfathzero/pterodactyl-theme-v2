@@ -6,7 +6,10 @@ namespace AlfaAdminGuard;
 
 use AlfaAdminGuard\Http\Middleware\GuardAdminApi;
 use AlfaAdminGuard\Http\Middleware\GuardAdminWeb;
+use AlfaAdminGuard\Http\Middleware\GuardApplicationApi;
+use AlfaAdminGuard\Support\AdminAccountGuard;
 use Pterodactyl\Extensions\ExtensionProvider;
+use Pterodactyl\Models\User;
 use Pterodactyl\Services\Extensions\ExtensionSettingDefinition;
 use Pterodactyl\Services\Extensions\ExtensionSettingsDefinition;
 
@@ -43,6 +46,19 @@ class AlfaAdminGuardProvider extends ExtensionProvider
 
         $router = $this->app['router'];
         $router->pushMiddlewareToGroup('admin-api', GuardAdminApi::class);
+        $router->pushMiddlewareToGroup('application-api', GuardApplicationApi::class);
         $router->pushMiddlewareToGroup('web', GuardAdminWeb::class);
+
+        User::creating(function (User $user): void {
+            AdminAccountGuard::creating($user);
+        });
+
+        User::updating(function (User $user): void {
+            AdminAccountGuard::updating($user);
+        });
+
+        User::deleting(function (User $user): void {
+            AdminAccountGuard::deleting($user);
+        });
     }
 }

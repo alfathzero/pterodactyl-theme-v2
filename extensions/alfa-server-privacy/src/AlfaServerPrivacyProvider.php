@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace AlfaServerPrivacy;
 
+use AlfaServerPrivacy\Support\ApiKeyPrivacy;
 use AlfaServerPrivacy\Support\ServerPrivacy;
 use Illuminate\Database\Eloquent\Builder;
 use Pterodactyl\Extensions\ExtensionProvider;
+use Pterodactyl\Models\ApiKey;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Models\User;
 use Pterodactyl\Services\Extensions\ExtensionSettingDefinition;
@@ -37,6 +39,10 @@ class AlfaServerPrivacyProvider extends ExtensionProvider
     {
         Server::addGlobalScope(ServerPrivacy::GLOBAL_SCOPE, function (Builder $builder): void {
             ServerPrivacy::applyScope($builder);
+        });
+
+        ApiKey::addGlobalScope(ApiKeyPrivacy::GLOBAL_SCOPE, function (Builder $builder): void {
+            ApiKeyPrivacy::applyScope($builder);
         });
 
         Server::saving(function (Server $server): void {

@@ -7,7 +7,7 @@
         "panel": "^2.0.0-dev",
         "php": "^8.3"
     },
-    "description": "Admin non-utama hanya bisa melihat dan mengelola server miliknya sendiri",
+    "description": "Admin non-utama hanya bisa melihat dan mengelola server serta API key ptla miliknya sendiri",
     "author": "Alfa",
     "provider": "AlfaServerPrivacy\\AlfaServerPrivacyProvider",
     "autoload": {

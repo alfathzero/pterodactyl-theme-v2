@@ -11,8 +11,8 @@ Port `pterodactyl-theme v1.1.15` ke extension/theme system Pterodactyl 2.0. Semu
 | `alfa-chat` | extension | Chat room `/account/chat` (polling, reaksi, mute admin, prune terjadwal); setting interval polling, batas pesan, panjang pesan, retensi |
 | `alfa-leaderboard` | extension | Top CPU/RAM/Disk `/account/leaderboard` + `alfa-leaderboard:collect`; setting metrik/limit/refresh awal dan interval collector |
 | `alfa-music` | extension | Playlist privat per akun `/account/music` + mini player orb; setting kuota lagu/MB dan format yang diizinkan |
-| `alfa-admin-guard` | extension | Kunci area admin sensitif (nodes, locations, databases, mounts, eggs, settings, extensions, themes, widgets) khusus Admin Utama; admin lain dapat 503 + teks "Maaf area sensitif di larang di akses"; setting ID Admin Utama + log penolakan |
-| `alfa-server-privacy` | extension | Mode privasi server: admin non-utama hanya bisa melihat/mengelola server miliknya sendiri (UI, Admin API, Application API/ptla, Client API, widget dashboard); setting log pembatasan |
+| `alfa-admin-guard` | extension | Kunci area admin sensitif (nodes, locations, databases, mounts, eggs, settings, extensions, themes, widgets) khusus Admin Utama; admin lain dapat 503 + teks "Maaf area sensitif di larang di akses"; guard akun admin (hanya Admin Utama yang boleh membuat/mengubah/menghapus akun admin); blokir Application API `nodes`/`locations`/`eggs` untuk admin lain; setting ID Admin Utama + log penolakan |
+| `alfa-server-privacy` | extension | Mode privasi server: admin non-utama hanya bisa melihat/mengelola server miliknya sendiri (UI, Admin API, Application API/ptla, Client API, widget dashboard); privasi API key `ptla` (admin non-utama hanya lihat/kelola key miliknya, Admin Utama lihat semua); setting log pembatasan |
 
 ## Pengaturan Extension
 
@@ -37,9 +37,15 @@ Set ID Admin Utama di modal **Settings → Alfa Admin Guard** (`main_admin_id`) 
 PANEL_MAIN_ADMIN_ID=1
 ```
 
-Area terlarang hanya terbuka untuk Admin Utama; menu tampil bergembok dan akses langsung menghasilkan HTTP 503. Area Tags, Transfer Server, tab Startup/Mounts server, `/panel/api`, `/panel/servers/new`, `/api/admin/api-keys*`, dan `/api/application/*` tetap terbuka.
+Area terlarang hanya terbuka untuk Admin Utama; menu tampil bergembok dan akses langsung menghasilkan HTTP 503. Area Tags, Transfer Server, tab Startup/Mounts server, `/panel/servers/new`, `/api/application/servers*`, `/api/application/tags*`, dan `/api/application/users*` (untuk user biasa) tetap terbuka. Application API `/api/application/nodes*`, `/api/application/locations*`, dan `/api/application/eggs*` diblok untuk admin selain Admin Utama dengan HTTP 503 + teks yang sama.
 
-## Mode Privasi Server
+### Guard akun admin
+
+- Hanya Admin Utama yang boleh membuat akun `root_admin`, promosi/demosi `root_admin`, mengubah akun Admin Utama/admin lain, atau menghapus akun admin (berlaku untuk `/api/admin/users*`, `/api/application/users*`, dan session/account key).
+- Admin non-utama tetap bisa membuat, mengubah, dan menghapus user biasa (`root_admin=false`), serta mengubah profil/password akunnya sendiri (selain `root_admin`).
+- Penolakan: HTTP 403 JSON `{"message":"Hanya Admin Utama yang dapat membuat atau mengubah akun admin.","code":"ADMIN_ACCOUNT_FORBIDDEN"}`.
+
+## Mode Privasi Server & API Key ptla
 
 Menggunakan ID Admin Utama dari setting `alfa-admin-guard.main_admin_id` (fallback `PANEL_MAIN_ADMIN_ID=1` bila guard nonaktif; kosong/<=0 = fail-closed, semua root admin dibatasi ke server sendiri). Log pembatasan opsional lewat field `log_denied`/`log_channel` di modal Settings Alfa Server Privacy.
 
@@ -54,6 +60,7 @@ Menggunakan ID Admin Utama dari setting `alfa-admin-guard.main_admin_id` (fallba
 - Create/update server dengan `owner_id`/`user` milik orang lain → 403.
 - `ptla`/`ptlc` mengikuti pemilik token: token admin non-utama hanya membuka server milik admin tersebut.
 - Proses CLI/scheduler (collector leaderboard, telemetry, queue) tidak terpengaruh.
+- Privasi API key `ptla` di `/panel/api` (`/api/admin/api-keys*`): admin non-utama hanya melihat API key Application miliknya sendiri; show/update/delete key milik admin lain → 404. Admin Utama melihat dan mengelola semua key `ptla`. Secret key tetap hanya ditampilkan sekali saat key dibuat.
 - API key `ptla`/`ptlc` milik sendiri tetap bisa dibuat dan dikelola lewat `/panel/api`.
 
 ## Instal di panel (VPS lain)
