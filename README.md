@@ -11,6 +11,7 @@ Port `pterodactyl-theme v1.1.15` ke extension/theme system Pterodactyl 2.0. Semu
 | `alfa-chat` | extension | Chat room `/account/chat` (polling, reaksi, mute admin, prune terjadwal); setting interval polling, batas pesan, panjang pesan, retensi |
 | `alfa-leaderboard` | extension | Top CPU/RAM/Disk `/account/leaderboard` + `alfa-leaderboard:collect`; setting metrik/limit/refresh awal dan interval collector |
 | `alfa-music` | extension | Playlist privat per akun `/account/music` + mini player orb; setting kuota lagu/MB dan format yang diizinkan |
+| `alfa-ai-agent` | extension | AI Agent per server di menu **AI Agent** (`/server/<id>/ai`): pemilik server mengatur endpoint OpenAI-compatible + API key + model + custom instruction sendiri; agent bisa baca/tulis file, baca log, kirim command console, dan cek status server tanpa approval; riwayat percakapan per server/owner; API key terenkripsi dan tidak pernah dikirim ke browser |
 | `alfa-admin-guard` | extension | Kunci area admin sensitif (nodes, locations, databases, mounts, eggs, settings, extensions, themes, widgets) khusus Admin Utama; admin lain dapat 503 + teks "Maaf area sensitif di larang di akses"; guard akun admin (hanya Admin Utama yang boleh membuat/mengubah/menghapus akun admin); blokir Application API `nodes`/`locations`/`eggs` untuk admin lain; setting ID Admin Utama + log penolakan |
 | `alfa-server-privacy` | extension | Mode privasi server: admin non-utama hanya bisa melihat/mengelola server miliknya sendiri (UI, Admin API, Application API/ptla, Client API, widget dashboard); privasi API key `ptla` (admin non-utama hanya lihat/kelola key miliknya, Admin Utama lihat semua); setting log pembatasan |
 
@@ -24,6 +25,7 @@ Semua extension di atas punya schema settings yang tampil di modal **Settings** 
 | `alfa-widgets` | `vps_refresh_seconds` 15 (5–120), `vps_cache_seconds` 14 (1–60), `announcement_limit` 20 (1–100) |
 | `alfa-leaderboard` | `default_metric` `cpu`/`memory`/`disk` (default `cpu`), `default_limit` 10 (5–50), `refresh_seconds` 10 (5–120), `collect_every_minutes` 1/5/15/30 (default 1) |
 | `alfa-music` | `max_tracks` 25 (1–500), `max_total_mb` 300 (10–10240), `max_upload_mb` 25 (1–200), `allowed_formats` semua format (`mp3, wav, ogg, m4a, aac, flac, opus`) |
+| `alfa-ai-agent` | `max_steps` 12 (1–30), `max_file_bytes` 1048576 (1024–4194304), `request_timeout` 120 (15–300) |
 | `alfa-admin-guard` | `main_admin_id` dari `PANEL_MAIN_ADMIN_ID` (wajib user ada, min 1), `log_denied` off, `log_channel` `single`/`daily` (default `single`) |
 | `alfa-server-privacy` | `log_denied` off, `log_channel` `single`/`daily` (default `single`) |
 
@@ -63,6 +65,19 @@ Menggunakan ID Admin Utama dari setting `alfa-admin-guard.main_admin_id` (fallba
 - Privasi API key `ptla` di `/panel/api` (`/api/admin/api-keys*`): admin non-utama hanya melihat API key Application miliknya sendiri; show/update/delete key milik admin lain → 404. Admin Utama melihat dan mengelola semua key `ptla`. Secret key tetap hanya ditampilkan sekali saat key dibuat.
 - API key `ptla`/`ptlc` milik sendiri tetap bisa dibuat dan dikelola lewat `/panel/api`.
 
+## AI Agent (alfa-ai-agent)
+
+Menu **AI Agent** muncul di navigasi server (dipin di baris navigasi, tidak masuk menu "More" di HP) hanya untuk pemilik server. Halaman: `/server/<identifier>/ai`.
+
+- Konfigurasi per server: endpoint OpenAI-compatible (`/chat/completions` ditambahkan otomatis jika belum ada), API key, model, custom instruction, dan status aktif/nonaktif.
+- API key disimpan terenkripsi (`Crypt`) di tabel `alfa_ai_agent_configs` dan tidak pernah dikirim ke browser (respons hanya `has_api_key`).
+- Hanya pemilik server (`servers.owner_id` = user login) yang boleh mengakses/mengubah/mengirim chat. Non-owner ditolak 403 (atau 404 oleh privasi server). Jika owner server berubah, config + percakapan + audit lama milik pemilik lama dihapus otomatis.
+- Endpoint wajib `http(s)` publik; URL localhost/host internal/IP privat/reserved ditolak, redirect tidak diikuti.
+- Tools agent: `list_files`, `read_file`, `write_file`, `server_logs` (maks 100 baris), `send_command` (console server lewat Wings), `server_status`. Semua akses tetap di volume server lewat Wings dan dicatat di `alfa_ai_agent_audit_logs` + Activity log.
+- Tabel: `alfa_ai_agent_configs`, `alfa_ai_agent_conversations`, `alfa_ai_agent_messages`, `alfa_ai_agent_audit_logs`.
+- UI: sidebar riwayat percakapan yang bisa dibuka/tutup lewat tombol hamburger (drawer di HP, panel di desktop), form konfigurasi, tes koneksi, chat dengan tampilan tool call, animasi menghormati `prefers-reduced-motion: reduce`.
+- Kode frontend extension: `extensions/alfa-ai-agent/src/client/`; backend: `extensions/alfa-ai-agent/src/` + `routes/server.php` (prefix `/api/client/servers/{server}/extensions/alfa-ai-agent`).
+
 ## Instal di panel (VPS lain)
 
 Sekali jalan pakai curl (butuh root/sudo, Node 22+, PHP 8.3, panel 2.0.0 sudah terpasang):
@@ -83,9 +98,9 @@ Script akan:
 - menyiapkan folder `extensions/` kalau belum ada (ikut config `extensions.directory`, fallback `/var/www/pterodactyl/extensions`),
 - download tarball repo dari GitHub ke folder temp (tanpa `git clone`),
 - backup `.env` dan `extensions/alfa-*` lama ke `/tmp/opencode/alfa-install-backup-<timestamp>`,
-- copy 7 extension ke `/var/www/pterodactyl/extensions/`,
-- `npm ci` di `alfa-theme` dan symlink `node_modules` ke 4 extension UI lain,
-- `php artisan p:extension:dev extensions/<id> --enable` untuk `alfa-admin-guard`, `alfa-server-privacy`, `alfa-widgets`, `alfa-chat`, `alfa-leaderboard`, `alfa-music`, `alfa-theme` (sekaligus build aset dan jalankan migrasi DB),
+- copy 8 extension ke `/var/www/pterodactyl/extensions/` (script juga otomatis mendeteksi folder `extensions/*` yang punya `extension.json`; folder yang punya `package.json` selain `alfa-theme` otomatis dianggap extension UI),
+- `npm ci` di `alfa-theme` dan symlink `node_modules` ke 5 extension UI lain,
+- `php artisan p:extension:dev extensions/<id> --enable` untuk `alfa-admin-guard`, `alfa-server-privacy`, `alfa-widgets`, `alfa-chat`, `alfa-leaderboard`, `alfa-music`, `alfa-ai-agent`, `alfa-theme` (sekaligus build aset dan jalankan migrasi DB),
 - `php artisan p:theme:activate alfa-theme`,
 - simpan ID Admin Utama + link Orb, set permission `www-data`, clear cache, dan tampilkan status `p:extension:list` / `p:theme:list`,
 - pasang updater otomatis (`/usr/local/bin/alfa-theme-update`) dan cron `/etc/cron.d/alfa-theme-update` (default tiap 15 menit).
@@ -111,7 +126,7 @@ Setelah installer selesai, panel otomatis punya:
 Cara kerja updater:
 1. Cek commit terbaru di GitHub (`https://api.github.com/repos/alfathzero/pterodactyl-theme-v2/commits/main`).
 2. Bandingkan dengan `LAST_SHA` di state file. Kalau sama, selesai tanpa perubahan.
-3. Kalau ada commit baru: backup `.env` + 7 extension, download tarball commit tersebut, copy ulang extension, `npm ci`, build + enable (`p:extension:dev ... --enable`), aktifkan `alfa-theme`.
+3. Kalau ada commit baru: backup `.env` + 8 extension, download tarball commit tersebut, copy ulang semua extension (termasuk extension baru yang terdeteksi otomatis dari `extensions/*/extension.json`), `npm ci`, build + enable (`p:extension:dev ... --enable`), aktifkan `alfa-theme`.
 4. Pertahankan setting Admin Utama (`alfa-admin-guard.main_admin_id`) dan link Orb (`shop_url`, `dev_url`), lalu clear cache + restart queue.
 5. State file diperbarui ke commit baru; lock `flock` mencegah dua update berjalan bersamaan; log dicatat dan dipotong otomatis jika > 1 MB.
 
@@ -127,7 +142,7 @@ sudo rm -f /etc/cron.d/alfa-theme-update
 # atau saat install: AUTO_UPDATE=0
 ```
 
-Catatan: auto-update hanya memperbarui 7 extension Alfa Theme v2 dari repo ini; tidak menyentuh file core panel dan tidak menghapus data user/server/API key di database.
+Catatan: auto-update hanya memperbarui extension Alfa Theme v2 dari repo ini (8 extension, plus extension baru yang ada di folder `extensions/` repo); tidak menyentuh file core panel dan tidak menghapus data user/server/API key di database.
 
 Bisa juga dijalankan dari hasil clone repo:
 ```bash
@@ -148,8 +163,8 @@ Yang dilakukan script:
 - backup `.env` dan `extensions/alfa-*` ke `/tmp/opencode/alfa-uninstall-backup-<timestamp>`,
 - hapus cron, binary updater, state, lock, dan log auto-update,
 - reset tema ke `classic` (`p:theme:reset`),
-- hapus 7 extension `alfa-*` lewat `p:extension:remove <id>` (file, aset publik, setting, record install),
-- opsional hapus tabel data extension (`alfa_chat_*`, `alfa_leaderboard_stats`, `alfa_music_tracks`, `alfa_announcements`, `alfa_visits`) + record migrasinya. Script menanyakan `[y/N]`; non-interaktif pakai `PURGE_DATA=1` untuk hapus atau `PURGE_DATA=0` untuk biarkan,
+- hapus 8 extension `alfa-*` lewat `p:extension:remove <id>` (file, aset publik, setting, record install),
+- opsional hapus tabel data extension (`alfa_chat_*`, `alfa_leaderboard_stats`, `alfa_music_tracks`, `alfa_announcements`, `alfa_visits`, `alfa_ai_agent_*`) + record migrasinya. Script menanyakan `[y/N]`; non-interaktif pakai `PURGE_DATA=1` untuk hapus atau `PURGE_DATA=0` untuk biarkan,
 - hapus `PANEL_MAIN_ADMIN_ID` dari `.env`,
 - set permission `www-data`, clear cache, restart queue, lalu tampilkan status extension/tema.
 

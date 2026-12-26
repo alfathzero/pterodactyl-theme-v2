@@ -1,0 +1,114 @@
+export type AiConfig = {
+    configured: boolean;
+    enabled: boolean;
+    endpoint: string;
+    model: string;
+    custom_instruction: string;
+    has_api_key: boolean;
+    last_tested_at: string | null;
+    last_test_status: string | null;
+    server: {
+        id: number;
+        name: string;
+        identifier: string;
+        uuid: string;
+    };
+    settings: {
+        max_steps: number;
+        max_file_bytes: number;
+        request_timeout: number;
+    };
+};
+
+export type Conversation = {
+    id: number;
+    title: string;
+    created_at: string;
+    updated_at: string;
+    last_message: string | null;
+};
+
+export type ToolCall = {
+    id: string;
+    type?: string;
+    function: {
+        name: string;
+        arguments: string;
+    };
+};
+
+export type AiMessage = {
+    id: number;
+    role: 'user' | 'assistant' | 'tool' | string;
+    content: string | null;
+    tool_calls: ToolCall[];
+    tool_call_id: string | null;
+    name: string | null;
+    created_at: string | null;
+};
+
+export type ConfigResponse = {
+    config: AiConfig;
+};
+
+export type ConversationsResponse = {
+    conversations: Conversation[];
+    config: AiConfig;
+};
+
+export type ConversationResponse = {
+    conversation: Conversation;
+    messages: AiMessage[];
+};
+
+export type SendMessageResponse = ConversationResponse & {
+    error: string | null;
+};
+
+function csrf(): string {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+}
+
+export async function aaApi<T>(
+    serverIdentifier: string,
+    path: string,
+    options: RequestInit = {}
+): Promise<T> {
+    const response = await fetch(
+        `/api/client/servers/${encodeURIComponent(serverIdentifier)}/extensions/alfa-ai-agent${path}`,
+        {
+            credentials: 'same-origin',
+            ...options,
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrf(),
+                'Content-Type': 'application/json',
+                ...(options.headers ?? {}),
+            },
+        }
+    );
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        const message =
+            typeof data?.message === 'string' && data.message
+                ? data.message
+                : `Request gagal (${response.status})`;
+        throw new Error(message);
+    }
+
+    return data as T;
+}
+
+export function formatTime(value: string | null): string {
+    if (!value) return '';
+    const date = new Date(value.includes('T') ? value : value.replace(' ', 'T'));
+    if (Number.isNaN(date.getTime())) return value;
+    return date.toLocaleString([], {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}

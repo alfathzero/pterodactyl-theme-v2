@@ -11,7 +11,7 @@
 # Yang dilakukan:
 #   - backup .env dan extensions/alfa-* ke /tmp/opencode/alfa-uninstall-backup-<timestamp>
 #   - reset tema ke classic
-#   - hapus 7 extension alfa-* (file, aset publik, setting, record install)
+#   - hapus 8 extension alfa-* (file, aset publik, setting, record install)
 #   - opsional hapus tabel data extension + record migrasinya (tanya / PURGE_DATA=1)
 #   - hapus PANEL_MAIN_ADMIN_ID dari .env
 #   - set permission, clear cache, restart queue
@@ -46,6 +46,7 @@ EXTENSIONS=(
     alfa-leaderboard
     alfa-chat
     alfa-music
+    alfa-ai-agent
     alfa-widgets
     alfa-theme
     alfa-admin-guard
@@ -60,6 +61,10 @@ DATA_TABLES=(
     alfa_music_tracks
     alfa_announcements
     alfa_visits
+    alfa_ai_agent_configs
+    alfa_ai_agent_conversations
+    alfa_ai_agent_messages
+    alfa_ai_agent_audit_logs
 )
 
 DATA_MIGRATIONS=(
@@ -67,6 +72,7 @@ DATA_MIGRATIONS=(
     2026_12_23_000002_create_alfa_chat_tables
     2026_12_23_000003_create_alfa_leaderboard_table
     2026_12_23_000004_create_alfa_music_tracks_table
+    2026_12_26_000001_create_alfa_ai_agent_tables
 )
 
 log() { printf '\n[alfa-uninstall] %s\n' "$*"; }
@@ -137,7 +143,7 @@ elif [[ "$PURGE_DATA" == "0" ]]; then
     PURGE_DATA_VALUE=0
 elif [[ "$HAS_TTY" -eq 1 ]]; then
     printf '\n' >/dev/tty
-    ANSWER="$(prompt_input 'Hapus juga tabel data extension (chat, musik, leaderboard, widget)? [y/N]: ')"
+    ANSWER="$(prompt_input 'Hapus juga tabel data extension (chat, musik, leaderboard, widget, AI Agent)? [y/N]: ')"
     ANSWER="$(trim "$ANSWER")"
     case "$ANSWER" in
         y|Y|yes|YES|ya|YA) PURGE_DATA_VALUE=1 ;;
@@ -169,7 +175,7 @@ if ! (cd "$PANEL_DIR" && "$PHP_BIN" artisan p:theme:reset); then
 fi
 
 # ---------------------------------------------------------------------------
-# 4. Hapus 7 extension lewat command resmi panel
+# 4. Hapus 8 extension lewat command resmi panel
 # ---------------------------------------------------------------------------
 FAILED=0
 cd "$PANEL_DIR"
@@ -203,7 +209,7 @@ fi
 # Bersihkan sisa setting extension Alfa (termasuk theme.shop_url / theme.dev_url).
 log "Bersihkan setting extension Alfa"
 SETTINGS_OUTPUT="$("$PHP_BIN" "$PANEL_DIR/artisan" tinker --execute='
-$ids = ["alfa-admin-guard", "alfa-server-privacy", "alfa-widgets", "alfa-chat", "alfa-leaderboard", "alfa-music", "alfa-theme"];
+$ids = ["alfa-admin-guard", "alfa-server-privacy", "alfa-widgets", "alfa-chat", "alfa-leaderboard", "alfa-music", "alfa-ai-agent", "alfa-theme"];
 \Illuminate\Support\Facades\DB::table("extension_settings")->whereIn("extension", $ids)->delete();
 echo "ALFA_SETTINGS_CLEANED\n";
 ' 2>&1 || true)"

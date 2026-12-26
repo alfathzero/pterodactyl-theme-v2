@@ -1,0 +1,11 @@
+{
+    "description": "AI agent per server Pterodactyl",
+    "autoload": {
+        "psr-4": {
+            "AlfaAiAgent\\": "src/"
+        }
+    },
+    "config": {
+        "autoloader-suffix": "AlfaAiAgentExtension"
+    }
+}

@@ -7,7 +7,7 @@
 #   - cek commit terbaru di GitHub (REMOTE_SHA_URL)
 #   - bandingkan dengan LAST_SHA di STATE_FILE
 #   - kalau sama: selesai (tidak melakukan apa-apa)
-#   - kalau beda: backup, download tarball commit tersebut, copy ulang 7 extension,
+#   - kalau beda: backup, download tarball commit tersebut, copy ulang semua extension,
 #     build + enable, aktifkan tema, pertahankan setting Admin Utama + link Orb,
 #     clear cache, update STATE_FILE
 #
@@ -58,6 +58,7 @@ EXTENSIONS=(
     alfa-chat
     alfa-leaderboard
     alfa-music
+    alfa-ai-agent
     alfa-theme
 )
 UI_EXTENSIONS=(
@@ -65,7 +66,55 @@ UI_EXTENSIONS=(
     alfa-chat
     alfa-leaderboard
     alfa-music
+    alfa-ai-agent
 )
+
+# Deteksi otomatis folder extension di source (extension.json), plus package.json untuk UI.
+# Extension baru di repo otomatis ikut terinstall/terupdate tanpa edit script.
+discover_extensions() {
+    local src_dir="$1" dir id existing found found_ui
+    [[ -d "$src_dir" ]] || return 0
+    for dir in "$src_dir"/*/; do
+        [[ -f "${dir}extension.json" ]] || continue
+        id="$(basename "$dir")"
+        [[ -n "$id" ]] || continue
+        found=0
+        for existing in "${EXTENSIONS[@]}"; do
+            if [[ "$existing" == "$id" ]]; then
+                found=1
+                break
+            fi
+        done
+        if [[ "$found" -eq 0 ]]; then
+            # Sisipkan sebelum alfa-theme supaya tema tetap diproses paling akhir.
+            local -a reordered=()
+            local inserted=0
+            for existing in "${EXTENSIONS[@]}"; do
+                if [[ "$inserted" -eq 0 && "$existing" == "alfa-theme" ]]; then
+                    reordered+=("$id")
+                    inserted=1
+                fi
+                reordered+=("$existing")
+            done
+            if [[ "$inserted" -eq 0 ]]; then
+                reordered+=("$id")
+            fi
+            EXTENSIONS=("${reordered[@]}")
+        fi
+        if [[ "$id" != "alfa-theme" && -f "${dir}package.json" ]]; then
+            found_ui=0
+            for existing in "${UI_EXTENSIONS[@]}"; do
+                if [[ "$existing" == "$id" ]]; then
+                    found_ui=1
+                    break
+                fi
+            done
+            if [[ "$found_ui" -eq 0 ]]; then
+                UI_EXTENSIONS+=("$id")
+            fi
+        fi
+    done
+}
 
 log() {
     local line
@@ -198,6 +247,8 @@ tar -xzf "$TMP_DIR/src.tar.gz" -C "$TMP_DIR/src" || fail "Gagal mengekstrak tarb
 SRC_ROOT="$(find "$TMP_DIR/src" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
 [[ -n "$SRC_ROOT" ]] || fail "Arsip source kosong."
 SRC_DIR="$SRC_ROOT/extensions"
+discover_extensions "$SRC_DIR"
+
 for id in "${EXTENSIONS[@]}"; do
     [[ -f "$SRC_DIR/$id/extension.json" ]] || fail "Source extension tidak lengkap: $SRC_DIR/$id/extension.json"
 done
@@ -276,7 +327,7 @@ prune_backups() {
 # ---------------------------------------------------------------------------
 # 5. Copy extension baru
 # ---------------------------------------------------------------------------
-log "Copy 7 extension ke $EXT_DIR"
+log "Copy ${#EXTENSIONS[@]} extension ke $EXT_DIR"
 mkdir -p "$EXT_DIR" "$PANEL_DIR/public/assets/extensions" "$PANEL_DIR/storage/app/extensions-tmp"
 for id in "${EXTENSIONS[@]}"; do
     DEST="$EXT_DIR/$id"

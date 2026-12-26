@@ -1,0 +1,34 @@
+{
+    "$schema": "./node_modules/@pterodactyl/sdk/manifest.schema.json",
+    "id": "alfa-ai-agent",
+    "name": "Alfa AI Agent",
+    "version": "1.0.0",
+    "requires": {
+        "panel": "^2.0.0-dev",
+        "sdk": ">=2.0.0 <3.0",
+        "php": "^8.3"
+    },
+    "description": "AI agent per server untuk membaca/menulis file, membaca log, dan mengirim command console",
+    "author": "Alfa",
+    "provider": "AlfaAiAgent\\AlfaAiAgentProvider",
+    "ui": {
+        "entry": "dist/client.js",
+        "mode": "native",
+        "prefix": "aa",
+        "screens": [
+            {
+                "id": "ai",
+                "area": "server",
+                "path": "ai",
+                "nav": {
+                    "label": "AI Agent",
+                    "icon": "bot",
+                    "order": 90
+                },
+                "when": {
+                    "runtime": true
+                }
+            }
+        ]
+    }
+}

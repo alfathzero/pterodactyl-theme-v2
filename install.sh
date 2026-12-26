@@ -59,6 +59,7 @@ EXTENSIONS=(
     alfa-chat
     alfa-leaderboard
     alfa-music
+    alfa-ai-agent
     alfa-theme
 )
 UI_EXTENSIONS=(
@@ -66,7 +67,55 @@ UI_EXTENSIONS=(
     alfa-chat
     alfa-leaderboard
     alfa-music
+    alfa-ai-agent
 )
+
+# Deteksi otomatis folder extension di source (extension.json), plus package.json untuk UI.
+# Extension baru di repo otomatis ikut terinstall/terupdate tanpa edit script.
+discover_extensions() {
+    local src_dir="$1" dir id existing found found_ui
+    [[ -d "$src_dir" ]] || return 0
+    for dir in "$src_dir"/*/; do
+        [[ -f "${dir}extension.json" ]] || continue
+        id="$(basename "$dir")"
+        [[ -n "$id" ]] || continue
+        found=0
+        for existing in "${EXTENSIONS[@]}"; do
+            if [[ "$existing" == "$id" ]]; then
+                found=1
+                break
+            fi
+        done
+        if [[ "$found" -eq 0 ]]; then
+            # Sisipkan sebelum alfa-theme supaya tema tetap diproses paling akhir.
+            local -a reordered=()
+            local inserted=0
+            for existing in "${EXTENSIONS[@]}"; do
+                if [[ "$inserted" -eq 0 && "$existing" == "alfa-theme" ]]; then
+                    reordered+=("$id")
+                    inserted=1
+                fi
+                reordered+=("$existing")
+            done
+            if [[ "$inserted" -eq 0 ]]; then
+                reordered+=("$id")
+            fi
+            EXTENSIONS=("${reordered[@]}")
+        fi
+        if [[ "$id" != "alfa-theme" && -f "${dir}package.json" ]]; then
+            found_ui=0
+            for existing in "${UI_EXTENSIONS[@]}"; do
+                if [[ "$existing" == "$id" ]]; then
+                    found_ui=1
+                    break
+                fi
+            done
+            if [[ "$found_ui" -eq 0 ]]; then
+                UI_EXTENSIONS+=("$id")
+            fi
+        fi
+    done
+}
 
 TMP_DIR=""
 cleanup() {
@@ -218,6 +267,8 @@ else
     REPO_ROOT="$SRC_ROOT"
 fi
 
+discover_extensions "$SRC_DIR"
+
 for id in "${EXTENSIONS[@]}"; do
     [[ -f "$SRC_DIR/$id/extension.json" ]] || fail "Source extension tidak lengkap: $SRC_DIR/$id/extension.json"
 done
@@ -348,7 +399,7 @@ log "Backup .env dan extension lama: $BACKUP_DIR"
 # ---------------------------------------------------------------------------
 # 4. Copy source extension ke panel
 # ---------------------------------------------------------------------------
-log "Copy 7 extension ke $EXT_DIR"
+log "Copy ${#EXTENSIONS[@]} extension ke $EXT_DIR"
 for id in "${EXTENSIONS[@]}"; do
     DEST="$EXT_DIR/$id"
     mkdir -p "$DEST"
