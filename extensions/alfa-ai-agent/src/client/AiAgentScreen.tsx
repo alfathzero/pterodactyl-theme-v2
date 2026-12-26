@@ -110,6 +110,7 @@ export default function AiAgentScreen() {
             const res = await aaApi<ConversationsResponse>(identifier, '/conversations');
             setConfig(res.config);
             setConversations(res.conversations);
+            if (!res.config.configured) setConfigOpen(true);
         } catch (err) {
             setError((err as Error).message);
         } finally {
@@ -126,6 +127,7 @@ export default function AiAgentScreen() {
                 if (cancelled) return;
                 setConfig(res.config);
                 setConversations(res.conversations);
+                if (!res.config.configured) setConfigOpen(true);
             })
             .catch((err) => {
                 if (!cancelled) setError((err as Error).message);
@@ -300,7 +302,7 @@ export default function AiAgentScreen() {
 
     const configured = config?.configured === true;
     const enabled = configured && config?.enabled !== false;
-    const showConfig = config !== null && (!configured || configOpen);
+    const showConfig = config !== null && configOpen;
 
     return (
         <div className="aa-shell">
@@ -338,7 +340,13 @@ export default function AiAgentScreen() {
                         <Settings size={15} aria-hidden />
                         <span>Pengaturan</span>
                     </button>
-                    <button type="button" className="aa-btn is-primary" onClick={startNew}>
+                    <button
+                        type="button"
+                        className="aa-btn is-primary"
+                        onClick={startNew}
+                        disabled={!configured || sending}
+                        title={!configured ? 'Atur konfigurasi dulu' : 'Mulai percakapan baru'}
+                    >
                         <Plus size={15} aria-hidden />
                         <span>Baru</span>
                     </button>
@@ -350,7 +358,7 @@ export default function AiAgentScreen() {
                     serverIdentifier={identifier}
                     config={config}
                     onSaved={handleConfigSaved}
-                    onClose={configured ? () => setConfigOpen(false) : undefined}
+                    onClose={() => setConfigOpen(false)}
                 />
             ) : null}
 
@@ -398,9 +406,19 @@ export default function AiAgentScreen() {
                                     <li>“Buat plugin sederhana dan jelaskan cara build-nya.”</li>
                                 </ul>
                                 {!configured ? (
-                                    <p className="aa-hint">
-                                        Isi konfigurasi endpoint, API key, dan model di panel atas dulu.
-                                    </p>
+                                    <>
+                                        <p className="aa-hint">
+                                            Isi konfigurasi endpoint, API key, dan model di panel atas dulu.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            className="aa-btn is-primary"
+                                            onClick={() => setConfigOpen(true)}
+                                        >
+                                            <Settings size={15} aria-hidden />
+                                            <span>Buka Pengaturan</span>
+                                        </button>
+                                    </>
                                 ) : (
                                     <p className="aa-hint">
                                         Tulis permintaan di bawah. Agent boleh membaca/menulis file dan mengirim
