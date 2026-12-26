@@ -8,10 +8,13 @@
 # Mode 2 (dari repo lokal):
 #   sudo bash install.sh
 #
-# Input interaktif saat berjalan:
+# Input interaktif saat berjalan (hanya jika nilai belum ada/tidak valid):
 #   1. ID Admin Utama
 #   2. Link Shop Bot (Orb -> "Shop Bot")
-# Link Developer memakai default https://t.me/ALFA21L.
+# Link Developer memakai setting lama atau default https://t.me/ALFA21L.
+#
+# Update: cukup jalankan ulang script yang sama. Nilai ID Admin Utama, Link Shop,
+# dan Link Developer dibaca dari setting panel lama; input hanya diminta jika belum ada.
 #
 # Env opsional (untuk non-interaktif):
 #   PANEL_DIR=/var/www/pterodactyl
@@ -20,6 +23,13 @@
 #   MAIN_ADMIN_ID=1
 #   SHOP_URL=https://t.me/...
 #   DEV_URL=https://t.me/ALFA21L
+#   NON_INTERACTIVE=1
+#   AUTO_UPDATE=1            # 1 = pasang cron auto-update (default), 0 = lewati
+#   AUTO_UPDATE_SCHEDULE="*/15 * * * *"
+#   STATE_FILE=/var/www/pterodactyl/storage/app/alfa-theme-update.state
+#   UPDATER_BIN=/usr/local/bin/alfa-theme-update
+#   CRON_FILE=/etc/cron.d/alfa-theme-update
+#   REMOTE_SHA_URL=https://api.github.com/repos/alfathzero/pterodactyl-theme-v2/commits/main
 #   REPO_REF=main
 #   PHP_BIN=php
 
@@ -31,9 +41,16 @@ WEB_GROUP="${WEB_GROUP:-www-data}"
 REPO_OWNER="alfathzero"
 REPO_NAME="pterodactyl-theme-v2"
 REPO_REF="${REPO_REF:-main}"
-REPO_TARBALL_URL="https://codeload.github.com/${REPO_OWNER}/${REPO_NAME}/tar.gz/refs/heads/${REPO_REF}"
+REPO_TARBALL_URL="${REPO_TARBALL_URL:-https://codeload.github.com/${REPO_OWNER}/${REPO_NAME}/tar.gz/refs/heads/${REPO_REF}}"
+REMOTE_SHA_URL="${REMOTE_SHA_URL:-https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/commits/${REPO_REF}}"
 PHP_BIN="${PHP_BIN:-}"
-DEV_URL="${DEV_URL:-https://t.me/ALFA21L}"
+DEV_URL="${DEV_URL:-}"
+NON_INTERACTIVE="${NON_INTERACTIVE:-0}"
+AUTO_UPDATE="${AUTO_UPDATE:-1}"
+AUTO_UPDATE_SCHEDULE="${AUTO_UPDATE_SCHEDULE:-*/15 * * * *}"
+STATE_FILE="${STATE_FILE:-$PANEL_DIR/storage/app/alfa-theme-update.state}"
+UPDATER_BIN="${UPDATER_BIN:-/usr/local/bin/alfa-theme-update}"
+CRON_FILE="${CRON_FILE:-/etc/cron.d/alfa-theme-update}"
 
 EXTENSIONS=(
     alfa-admin-guard
@@ -74,6 +91,10 @@ if [[ -r /dev/tty ]]; then
     HAS_TTY=1
 fi
 
+interactive_allowed() {
+    [[ "$NON_INTERACTIVE" != "1" && "$HAS_TTY" -eq 1 ]]
+}
+
 prompt_input() {
     local label="$1" answer=""
     if [[ "$HAS_TTY" -eq 1 ]]; then
@@ -84,6 +105,48 @@ prompt_input() {
         IFS= read -r answer || true
     fi
     printf '%s' "$answer"
+}
+
+resolve_remote_sha() {
+    local json
+    json="$(curl -fsSL --retry 2 --max-time 30 -H 'User-Agent: alfa-theme-installer' "$REMOTE_SHA_URL" 2>/dev/null || true)"
+    [[ -n "$json" ]] || return 1
+    printf '%s' "$json" | "$PHP_BIN" -r '$d=json_decode(stream_get_contents(STDIN), true); echo is_array($d) && isset($d["sha"]) ? $d["sha"] : "";' 2>/dev/null || true
+}
+
+resolve_existing_settings() {
+    local output
+    EXISTING_ADMIN_ID=""
+    EXISTING_SHOP_URL=""
+    EXISTING_DEV_URL=""
+    output="$("$PHP_BIN" "$PANEL_DIR/artisan" tinker --execute='
+// ALFA_EXISTING_SETTINGS
+$adminId = 0;
+try {
+    $value = \Pterodactyl\Facades\Extensions::settings("alfa-admin-guard")->get("main_admin_id");
+    if (is_numeric($value)) { $adminId = (int) $value; }
+} catch (\Throwable) {}
+$shopUrl = "";
+$devUrl = "";
+try {
+    $themes = app(\Pterodactyl\Services\Themes\ThemeRepository::class);
+    $theme = $themes->installed()->get("alfa-theme");
+    if ($theme !== null) {
+        $settings = $themes->settings($theme);
+        $value = $settings->get("shop_url");
+        if (is_string($value)) { $shopUrl = $value; }
+        $value = $settings->get("dev_url");
+        if (is_string($value)) { $devUrl = $value; }
+    }
+} catch (\Throwable) {}
+echo "ALFA_EXISTING_ADMIN_ID=".$adminId."\n";
+echo "ALFA_EXISTING_SHOP_URL=".$shopUrl."\n";
+echo "ALFA_EXISTING_DEV_URL=".$devUrl."\n";
+' 2>/dev/null | tr -d '\r' || true)"
+
+    EXISTING_ADMIN_ID="$(printf '%s\n' "$output" | sed -n 's/^ALFA_EXISTING_ADMIN_ID=//p' | head -n 1)"
+    EXISTING_SHOP_URL="$(printf '%s\n' "$output" | sed -n 's/^ALFA_EXISTING_SHOP_URL=//p' | head -n 1)"
+    EXISTING_DEV_URL="$(printf '%s\n' "$output" | sed -n 's/^ALFA_EXISTING_DEV_URL=//p' | head -n 1)"
 }
 
 # ---------------------------------------------------------------------------
@@ -142,6 +205,7 @@ fi
 
 if [[ -n "$SCRIPT_DIR" && -d "$SCRIPT_DIR/extensions" && -f "$SCRIPT_DIR/extensions/alfa-theme/extension.json" ]]; then
     SRC_DIR="$SCRIPT_DIR/extensions"
+    REPO_ROOT="$SCRIPT_DIR"
     log "Pakai source extension lokal: $SRC_DIR"
 else
     log "Download source extension dari GitHub ($REPO_REF)..."
@@ -151,34 +215,56 @@ else
     SRC_ROOT="$(find "$TMP_DIR/src" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
     [[ -n "$SRC_ROOT" ]] || fail "Gagal mengekstrak arsip repo."
     SRC_DIR="$SRC_ROOT/extensions"
+    REPO_ROOT="$SRC_ROOT"
 fi
 
 for id in "${EXTENSIONS[@]}"; do
     [[ -f "$SRC_DIR/$id/extension.json" ]] || fail "Source extension tidak lengkap: $SRC_DIR/$id/extension.json"
 done
-[[ "$DEV_URL" =~ ^https?://[^[:space:]]+$ ]] || fail "DEV_URL harus URL http(s) yang valid."
-[[ ${#DEV_URL} -le 255 ]] || fail "DEV_URL maksimal 255 karakter."
 
 # ---------------------------------------------------------------------------
-# 2. Input interaktif: ID Admin Utama + Link Shop
+# 2. Ambil data instalasi: env -> setting panel -> .env -> input (jika perlu)
 # ---------------------------------------------------------------------------
-log "Masukkan data instalasi"
+log "Baca data instalasi"
+resolve_existing_settings
 
-PENDING_MAIN_ADMIN_ID="${MAIN_ADMIN_ID:-}"
-while true; do
-    if [[ -n "$PENDING_MAIN_ADMIN_ID" ]]; then
-        ADMIN_ID="$PENDING_MAIN_ADMIN_ID"
-        PENDING_MAIN_ADMIN_ID=""
+ENV_FILE_ADMIN_ID="$(grep -E '^PANEL_MAIN_ADMIN_ID=' "$PANEL_DIR/.env" | tail -n 1 | cut -d= -f2- || true)"
+ENV_FILE_ADMIN_ID="$(trim "$ENV_FILE_ADMIN_ID")"
+ENV_FILE_ADMIN_ID="${ENV_FILE_ADMIN_ID#\"}" ; ENV_FILE_ADMIN_ID="${ENV_FILE_ADMIN_ID%\"}"
+ENV_FILE_ADMIN_ID="${ENV_FILE_ADMIN_ID#\'}" ; ENV_FILE_ADMIN_ID="${ENV_FILE_ADMIN_ID%\'}"
+
+ADMIN_ID="${MAIN_ADMIN_ID:-}"
+ADMIN_ID_SOURCE="env MAIN_ADMIN_ID"
+if [[ -z "$ADMIN_ID" ]]; then
+    if [[ -n "$EXISTING_ADMIN_ID" && "$EXISTING_ADMIN_ID" != "0" ]]; then
+        ADMIN_ID="$EXISTING_ADMIN_ID"
+        ADMIN_ID_SOURCE="setting panel alfa-admin-guard"
+    elif [[ -n "$ENV_FILE_ADMIN_ID" ]]; then
+        ADMIN_ID="$ENV_FILE_ADMIN_ID"
+        ADMIN_ID_SOURCE=".env PANEL_MAIN_ADMIN_ID"
     else
-        [[ "$HAS_TTY" -eq 1 ]] || fail "Tidak ada terminal interaktif. Set MAIN_ADMIN_ID dan SHOP_URL."
-        printf '\n' >/dev/tty
+        ADMIN_ID=""
+        ADMIN_ID_SOURCE=""
+    fi
+fi
+
+while true; do
+    if [[ -z "$ADMIN_ID" ]]; then
+        if ! interactive_allowed; then
+            fail "Tidak ada setting ID Admin Utama. Set MAIN_ADMIN_ID atau jalankan interaktif sekali agar tersimpan."
+        fi
+        printf '\n' > /dev/tty
         ADMIN_ID="$(prompt_input 'ID Admin Utama (angka, user harus ada): ')"
+        ADMIN_ID_SOURCE="input"
     fi
     ADMIN_ID="$(trim "$ADMIN_ID")"
 
     if [[ ! "$ADMIN_ID" =~ ^[0-9]+$ ]] || (( 10#$ADMIN_ID < 1 )); then
         printf '[alfa-install] ID Admin Utama harus angka >= 1.\n' >&2
-        [[ "$HAS_TTY" -eq 1 ]] || fail "MAIN_ADMIN_ID tidak valid."
+        if ! interactive_allowed; then
+            fail "MAIN_ADMIN_ID tidak valid."
+        fi
+        ADMIN_ID=""
         continue
     fi
     ADMIN_ID="$((10#$ADMIN_ID))"
@@ -188,17 +274,31 @@ while true; do
         break
     fi
     printf '[alfa-install] User dengan ID %s tidak ditemukan di database panel.\n' "$ADMIN_ID" >&2
-    [[ "$HAS_TTY" -eq 1 ]] || fail "MAIN_ADMIN_ID tidak ditemukan di tabel users."
+    if ! interactive_allowed; then
+        fail "MAIN_ADMIN_ID tidak ditemukan di tabel users."
+    fi
+    ADMIN_ID=""
 done
 
-PENDING_SHOP_URL="${SHOP_URL:-}"
-while true; do
-    if [[ -n "$PENDING_SHOP_URL" ]]; then
-        SHOP_URL_VALUE="$PENDING_SHOP_URL"
-        PENDING_SHOP_URL=""
+SHOP_URL_VALUE="${SHOP_URL:-}"
+SHOP_URL_SOURCE="env SHOP_URL"
+if [[ -z "$SHOP_URL_VALUE" ]]; then
+    if [[ -n "$EXISTING_SHOP_URL" ]]; then
+        SHOP_URL_VALUE="$EXISTING_SHOP_URL"
+        SHOP_URL_SOURCE="setting panel alfa-theme"
     else
-        [[ "$HAS_TTY" -eq 1 ]] || fail "Tidak ada terminal interaktif. Set MAIN_ADMIN_ID dan SHOP_URL."
+        SHOP_URL_VALUE=""
+        SHOP_URL_SOURCE=""
+    fi
+fi
+
+while true; do
+    if [[ -z "$SHOP_URL_VALUE" ]]; then
+        if ! interactive_allowed; then
+            fail "Tidak ada setting Link Shop Bot. Set SHOP_URL atau jalankan interaktif sekali agar tersimpan."
+        fi
         SHOP_URL_VALUE="$(prompt_input 'Link Shop Bot (contoh https://t.me/toko-kamu): ')"
+        SHOP_URL_SOURCE="input"
     fi
     SHOP_URL_VALUE="$(trim "$SHOP_URL_VALUE")"
 
@@ -206,12 +306,29 @@ while true; do
         break
     fi
     printf '[alfa-install] Link Shop harus URL http(s) yang valid, tanpa spasi, maksimal 255 karakter.\n' >&2
-    [[ "$HAS_TTY" -eq 1 ]] || fail "SHOP_URL tidak valid."
+    if ! interactive_allowed; then
+        fail "SHOP_URL tidak valid."
+    fi
+    SHOP_URL_VALUE=""
 done
 
-log "ID Admin Utama : $ADMIN_ID"
-log "Link Shop Bot   : $SHOP_URL_VALUE"
-log "Link Developer  : $DEV_URL"
+if [[ -z "$DEV_URL" ]]; then
+    if [[ -n "$EXISTING_DEV_URL" ]]; then
+        DEV_URL="$EXISTING_DEV_URL"
+        DEV_URL_SOURCE="setting panel alfa-theme"
+    else
+        DEV_URL="https://t.me/ALFA21L"
+        DEV_URL_SOURCE="default"
+    fi
+else
+    DEV_URL_SOURCE="env DEV_URL"
+fi
+[[ "$DEV_URL" =~ ^https?://[^[:space:]]+$ ]] || fail "DEV_URL harus URL http(s) yang valid."
+[[ ${#DEV_URL} -le 255 ]] || fail "DEV_URL maksimal 255 karakter."
+
+log "ID Admin Utama : $ADMIN_ID (dari $ADMIN_ID_SOURCE)"
+log "Link Shop Bot   : $SHOP_URL_VALUE (dari $SHOP_URL_SOURCE)"
+log "Link Developer  : $DEV_URL (dari $DEV_URL_SOURCE)"
 
 # ---------------------------------------------------------------------------
 # 3. Backup extension lama + .env
@@ -320,7 +437,53 @@ if [[ "$SETTINGS_OUTPUT" != *ALFA_SETTINGS_SAVED* ]]; then
 fi
 
 # ---------------------------------------------------------------------------
-# 9. Permission + clear cache
+# 9. Auto-update (cron)
+# ---------------------------------------------------------------------------
+if [[ "$AUTO_UPDATE" == "1" ]]; then
+    [[ -f "$REPO_ROOT/alfa-theme-update.sh" ]] || fail "Script auto-update tidak ditemukan: $REPO_ROOT/alfa-theme-update.sh"
+    log "Pasang auto-update: $UPDATER_BIN"
+    mkdir -p "$(dirname "$UPDATER_BIN")"
+    install -m 0755 "$REPO_ROOT/alfa-theme-update.sh" "$UPDATER_BIN"
+
+    CURRENT_REMOTE_SHA="$(resolve_remote_sha || true)"
+    if [[ "$CURRENT_REMOTE_SHA" =~ ^[0-9a-f]{7,40}$ ]]; then
+        mkdir -p "$(dirname "$STATE_FILE")"
+        {
+            printf 'LAST_SHA=%s\n' "$CURRENT_REMOTE_SHA"
+            printf 'UPDATED_AT=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+        } > "$STATE_FILE"
+        chmod 0644 "$STATE_FILE"
+        log "State auto-update disimpan untuk commit $CURRENT_REMOTE_SHA"
+    else
+        log "Peringatan: gagal cek commit terbaru; auto-update akan update pada jadwal berikutnya."
+    fi
+
+    NODE_DIR="$(dirname "$(command -v node)")"
+    CRON_PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    if [[ ":$CRON_PATH:" != *":$NODE_DIR:"* ]]; then
+        CRON_PATH="$NODE_DIR:$CRON_PATH"
+    fi
+    mkdir -p "$(dirname "$CRON_FILE")"
+    cat > "$CRON_FILE" <<EOF
+SHELL=/bin/bash
+PATH=$CRON_PATH
+$AUTO_UPDATE_SCHEDULE root $UPDATER_BIN >/dev/null 2>&1
+EOF
+    chmod 0644 "$CRON_FILE"
+    log "Cron auto-update: $CRON_FILE ($AUTO_UPDATE_SCHEDULE)"
+
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl enable --now cron >/dev/null 2>&1 || systemctl enable --now crond >/dev/null 2>&1 || true
+    elif command -v service >/dev/null 2>&1; then
+        service cron restart >/dev/null 2>&1 || true
+    fi
+else
+    rm -f "$CRON_FILE"
+    log "Auto-update dilewati (AUTO_UPDATE=$AUTO_UPDATE)."
+fi
+
+# ---------------------------------------------------------------------------
+# 10. Permission + clear cache
 # ---------------------------------------------------------------------------
 log "Set permission dan bersihkan cache"
 for path in \
@@ -336,11 +499,14 @@ done
 "$PHP_BIN" artisan queue:restart >/dev/null 2>&1 || true
 
 # ---------------------------------------------------------------------------
-# 10. Verifikasi akhir
+# 11. Verifikasi akhir
 # ---------------------------------------------------------------------------
 log "Selesai. Status extension:"
 "$PHP_BIN" artisan p:extension:list
 log "Status tema:"
 "$PHP_BIN" artisan p:theme:list
 log "Admin Utama ID: $ADMIN_ID | Shop: $SHOP_URL_VALUE | Developer: $DEV_URL"
+if [[ "$AUTO_UPDATE" == "1" ]]; then
+    log "Auto-update aktif via cron: $CRON_FILE (jadwal: $AUTO_UPDATE_SCHEDULE)"
+fi
 log "Buka /panel/extensions dan /panel/themes untuk cek."

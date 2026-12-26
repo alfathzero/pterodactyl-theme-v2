@@ -71,11 +71,13 @@ Sekali jalan pakai curl (butuh root/sudo, Node 22+, PHP 8.3, panel 2.0.0 sudah t
 curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme-v2/main/install.sh | sudo bash
 ```
 
-Saat berjalan script akan meminta input satu per satu:
+Saat instal pertama kali, script akan meminta input satu per satu (hanya jika nilainya belum ada):
 1. **ID Admin Utama** — angka `>= 1`, harus user yang ada di database panel. Disimpan ke `.env` (`PANEL_MAIN_ADMIN_ID`) dan setting `alfa-admin-guard.main_admin_id`.
 2. **Link Shop Bot** — URL `http(s)://...`, disimpan ke theme setting `shop_url` (menu Orb → Shop Bot).
 
-Link Developer tidak ditanya; otomatis memakai `https://t.me/ALFA21L` dan disimpan ke theme setting `dev_url`.
+Link Developer memakai setting lama jika ada; kalau belum ada, otomatis default `https://t.me/ALFA21L` dan disimpan ke theme setting `dev_url`.
+
+**Update: cukup tempel curl yang sama, tidak perlu input ulang.** Script membaca ID Admin Utama dari setting `alfa-admin-guard.main_admin_id` (fallback `.env PANEL_MAIN_ADMIN_ID`), serta link Shop/Developer dari setting `alfa-theme`. Input hanya diminta kalau nilai lama belum ada/tidak valid.
 
 Script akan:
 - menyiapkan folder `extensions/` kalau belum ada (ikut config `extensions.directory`, fallback `/var/www/pterodactyl/extensions`),
@@ -85,13 +87,47 @@ Script akan:
 - `npm ci` di `alfa-theme` dan symlink `node_modules` ke 4 extension UI lain,
 - `php artisan p:extension:dev extensions/<id> --enable` untuk `alfa-admin-guard`, `alfa-server-privacy`, `alfa-widgets`, `alfa-chat`, `alfa-leaderboard`, `alfa-music`, `alfa-theme` (sekaligus build aset dan jalankan migrasi DB),
 - `php artisan p:theme:activate alfa-theme`,
-- simpan ID Admin Utama + link Orb, set permission `www-data`, clear cache, dan tampilkan status `p:extension:list` / `p:theme:list`.
+- simpan ID Admin Utama + link Orb, set permission `www-data`, clear cache, dan tampilkan status `p:extension:list` / `p:theme:list`,
+- pasang updater otomatis (`/usr/local/bin/alfa-theme-update`) dan cron `/etc/cron.d/alfa-theme-update` (default tiap 15 menit).
 
 Opsi env (non-interaktif / override):
 ```bash
 sudo env MAIN_ADMIN_ID=1 SHOP_URL="https://t.me/toko-kamu" bash install.sh
 # PANEL_DIR=/var/www/pterodactyl WEB_USER=www-data WEB_GROUP=www-data REPO_REF=main
+# NON_INTERACTIVE=1 AUTO_UPDATE=1 AUTO_UPDATE_SCHEDULE="*/15 * * * *"
 ```
+
+## Update Otomatis
+
+Setelah installer selesai, panel otomatis punya:
+
+- binary updater: `/usr/local/bin/alfa-theme-update`
+- cron: `/etc/cron.d/alfa-theme-update` (default `*/15 * * * *`)
+- state commit terakhir: `/var/www/pterodactyl/storage/app/alfa-theme-update.state`
+- lock: `/var/www/pterodactyl/storage/app/alfa-theme-update.lock`
+- log: `/var/www/pterodactyl/storage/logs/alfa-theme-update.log`
+- backup: `/tmp/opencode/alfa-auto-update-backup-<timestamp>` (disimpan 5 terakhir)
+
+Cara kerja updater:
+1. Cek commit terbaru di GitHub (`https://api.github.com/repos/alfathzero/pterodactyl-theme-v2/commits/main`).
+2. Bandingkan dengan `LAST_SHA` di state file. Kalau sama, selesai tanpa perubahan.
+3. Kalau ada commit baru: backup `.env` + 7 extension, download tarball commit tersebut, copy ulang extension, `npm ci`, build + enable (`p:extension:dev ... --enable`), aktifkan `alfa-theme`.
+4. Pertahankan setting Admin Utama (`alfa-admin-guard.main_admin_id`) dan link Orb (`shop_url`, `dev_url`), lalu clear cache + restart queue.
+5. State file diperbarui ke commit baru; lock `flock` mencegah dua update berjalan bersamaan; log dicatat dan dipotong otomatis jika > 1 MB.
+
+Update manual sekarang (paksa walau commit sama):
+```bash
+sudo FORCE=1 alfa-theme-update
+sudo tail -n 50 /var/www/pterodactyl/storage/logs/alfa-theme-update.log
+```
+
+Matikan auto-update:
+```bash
+sudo rm -f /etc/cron.d/alfa-theme-update
+# atau saat install: AUTO_UPDATE=0
+```
+
+Catatan: auto-update hanya memperbarui 7 extension Alfa Theme v2 dari repo ini; tidak menyentuh file core panel dan tidak menghapus data user/server/API key di database.
 
 Bisa juga dijalankan dari hasil clone repo:
 ```bash
@@ -110,6 +146,7 @@ curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme-v2/mai
 
 Yang dilakukan script:
 - backup `.env` dan `extensions/alfa-*` ke `/tmp/opencode/alfa-uninstall-backup-<timestamp>`,
+- hapus cron, binary updater, state, lock, dan log auto-update,
 - reset tema ke `classic` (`p:theme:reset`),
 - hapus 7 extension `alfa-*` lewat `p:extension:remove <id>` (file, aset publik, setting, record install),
 - opsional hapus tabel data extension (`alfa_chat_*`, `alfa_leaderboard_stats`, `alfa_music_tracks`, `alfa_announcements`, `alfa_visits`) + record migrasinya. Script menanyakan `[y/N]`; non-interaktif pakai `PURGE_DATA=1` untuk hapus atau `PURGE_DATA=0` untuk biarkan,

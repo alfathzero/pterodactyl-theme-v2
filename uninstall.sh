@@ -21,6 +21,8 @@
 #   WEB_USER=www-data
 #   WEB_GROUP=www-data
 #   BACKUP_ROOT=/tmp/opencode
+#   UPDATER_BIN=/usr/local/bin/alfa-theme-update
+#   CRON_FILE=/etc/cron.d/alfa-theme-update
 #   PURGE_DATA=1   # 1 = hapus tabel data extension, 0/ kosong = tanya (interaktif) / biarkan
 #   PHP_BIN=php
 
@@ -30,6 +32,11 @@ PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
 WEB_USER="${WEB_USER:-www-data}"
 WEB_GROUP="${WEB_GROUP:-www-data}"
 BACKUP_ROOT="${BACKUP_ROOT:-/tmp/opencode}"
+UPDATER_BIN="${UPDATER_BIN:-/usr/local/bin/alfa-theme-update}"
+CRON_FILE="${CRON_FILE:-/etc/cron.d/alfa-theme-update}"
+STATE_FILE="${STATE_FILE:-$PANEL_DIR/storage/app/alfa-theme-update.state}"
+LOCK_FILE="${LOCK_FILE:-$PANEL_DIR/storage/app/alfa-theme-update.lock}"
+UPDATE_LOG_FILE="${UPDATE_LOG_FILE:-$PANEL_DIR/storage/logs/alfa-theme-update.log}"
 PHP_BIN="${PHP_BIN:-}"
 PURGE_DATA="${PURGE_DATA:-}"
 
@@ -242,7 +249,13 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 7. Permission + clear cache
+# 7. Hapus auto-update (cron, binary, state, lock, log)
+# ---------------------------------------------------------------------------
+log "Hapus auto-update"
+rm -f "$CRON_FILE" "$UPDATER_BIN" "$UPDATER_BIN.new" "$STATE_FILE" "$LOCK_FILE" "$UPDATE_LOG_FILE"
+
+# ---------------------------------------------------------------------------
+# 8. Permission + clear cache
 # ---------------------------------------------------------------------------
 log "Set permission dan bersihkan cache"
 for path in \
@@ -258,7 +271,7 @@ done
 "$PHP_BIN" artisan queue:restart >/dev/null 2>&1 || true
 
 # ---------------------------------------------------------------------------
-# 8. Verifikasi akhir
+# 9. Verifikasi akhir
 # ---------------------------------------------------------------------------
 log "Status extension:"
 "$PHP_BIN" artisan p:extension:list
