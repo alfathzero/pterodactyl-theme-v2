@@ -102,6 +102,23 @@ final class AgentRuntime
         ],
     ];
 
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function tools(): array
+    {
+        $tools = self::TOOLS;
+        foreach ($tools as &$tool) {
+            $parameters = $tool['function']['parameters'] ?? null;
+            if (is_array($parameters) && array_key_exists('properties', $parameters) && $parameters['properties'] === []) {
+                $tool['function']['parameters']['properties'] = (object) [];
+            }
+        }
+        unset($tool);
+
+        return $tools;
+    }
+
     public function __construct(private readonly Server $server, private readonly int $userId) {}
 
     /**
@@ -134,7 +151,7 @@ final class AgentRuntime
             'max_tokens' => $maxTokens ?? 4096,
         ];
         if ($withTools) {
-            $payload['tools'] = self::TOOLS;
+            $payload['tools'] = self::tools();
             $payload['tool_choice'] = 'auto';
         }
 
