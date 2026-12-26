@@ -133,9 +133,9 @@ try {
     $theme = $themes->installed()->get("alfa-theme");
     if ($theme !== null) {
         $settings = $themes->settings($theme);
-        $value = $settings->get("shop_url");
+        $value = $settings->get("theme.shop_url");
         if (is_string($value)) { $shopUrl = $value; }
-        $value = $settings->get("dev_url");
+        $value = $settings->get("theme.dev_url");
         if (is_string($value)) { $devUrl = $value; }
     }
 } catch (\Throwable) {}
