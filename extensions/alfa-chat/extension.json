@@ -19,12 +19,7 @@
             {
                 "id": "chat",
                 "area": "account",
-                "path": "chat",
-                "nav": {
-                    "label": "Chat Room",
-                    "icon": "message-circle",
-                    "order": 20
-                }
+                "path": "chat"
             }
         ]
     }

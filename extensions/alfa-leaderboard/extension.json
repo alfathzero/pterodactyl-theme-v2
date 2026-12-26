@@ -19,12 +19,7 @@
             {
                 "id": "leaderboard",
                 "area": "account",
-                "path": "leaderboard",
-                "nav": {
-                    "label": "Leaderboard",
-                    "icon": "trophy",
-                    "order": 30
-                }
+                "path": "leaderboard"
             }
         ]
     }

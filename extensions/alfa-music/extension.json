@@ -19,12 +19,7 @@
             {
                 "id": "music",
                 "area": "account",
-                "path": "music",
-                "nav": {
-                    "label": "Musik",
-                    "icon": "music",
-                    "order": 40
-                }
+                "path": "music"
             }
         ]
     }
