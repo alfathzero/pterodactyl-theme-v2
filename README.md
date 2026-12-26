@@ -25,7 +25,7 @@ Semua extension di atas punya schema settings yang tampil di modal **Settings** 
 | `alfa-widgets` | `vps_refresh_seconds` 15 (5–120), `vps_cache_seconds` 14 (1–60), `announcement_limit` 20 (1–100) |
 | `alfa-leaderboard` | `default_metric` `cpu`/`memory`/`disk` (default `cpu`), `default_limit` 10 (5–50), `refresh_seconds` 10 (5–120), `collect_every_minutes` 1/5/15/30 (default 1) |
 | `alfa-music` | `max_tracks` 25 (1–500), `max_total_mb` 300 (10–10240), `max_upload_mb` 25 (1–200), `allowed_formats` semua format (`mp3, wav, ogg, m4a, aac, flac, opus`) |
-| `alfa-ai-agent` | `max_steps` 12 (1–30), `max_file_bytes` 1048576 (1024–4194304), `request_timeout` 120 (15–300) |
+| `alfa-ai-agent` | `max_steps` 12 (1–30), `max_file_bytes` 1048576 (1024–4194304), `request_timeout` 120 (15–300), `max_models` 300 (1–1000), `max_test_models` 20 (1–100) |
 | `alfa-admin-guard` | `main_admin_id` dari `PANEL_MAIN_ADMIN_ID` (wajib user ada, min 1), `log_denied` off, `log_channel` `single`/`daily` (default `single`) |
 | `alfa-server-privacy` | `log_denied` off, `log_channel` `single`/`daily` (default `single`) |
 
@@ -70,11 +70,12 @@ Menggunakan ID Admin Utama dari setting `alfa-admin-guard.main_admin_id` (fallba
 Menu **AI Agent** muncul di navigasi server (dipin di baris navigasi, tidak masuk menu "More" di HP) hanya untuk pemilik server. Halaman: `/server/<identifier>/ai`.
 
 - Konfigurasi per server: endpoint OpenAI-compatible (`/chat/completions` ditambahkan otomatis jika belum ada), API key, model, custom instruction, dan status aktif/nonaktif.
+- **Import model otomatis** dari `GET {endpoint}/models` pakai API key + endpoint server sendiri: tombol **Import dari /models**, **Import free only** (deteksi suffix `:free` atau metadata `pricing` OpenRouter; kalau endpoint tidak punya metadata harga, semua model diimport supaya filter tidak mengosongkan daftar), **Test all models** (maks `max_test_models` per run, `max_tokens` 16), **Disable dead models**, **Remove all models**, daftar model dengan status `hidup`/`mati`/`belum dites` + toggle aktif/nonaktif; field model manual tetap bisa. Import bersifat upsert (model lama yang tidak muncul di scan tetap ada sampai **Remove all models**) dan dibatasi `max_models` total per server. Tabel `alfa_ai_agent_models`.
 - API key disimpan terenkripsi (`Crypt`) di tabel `alfa_ai_agent_configs` dan tidak pernah dikirim ke browser (respons hanya `has_api_key`).
-- Hanya pemilik server (`servers.owner_id` = user login) yang boleh mengakses/mengubah/mengirim chat. Non-owner ditolak 403 (atau 404 oleh privasi server). Jika owner server berubah, config + percakapan + audit lama milik pemilik lama dihapus otomatis.
+- Hanya pemilik server (`servers.owner_id` = user login) yang boleh mengakses/mengubah/mengirim chat. Non-owner ditolak 403 (atau 404 oleh privasi server). Jika owner server berubah, config + percakapan + audit + daftar model lama milik pemilik lama dihapus otomatis.
 - Endpoint wajib `http(s)` publik; URL localhost/host internal/IP privat/reserved ditolak, redirect tidak diikuti.
 - Tools agent: `list_files`, `read_file`, `write_file`, `server_logs` (maks 100 baris), `send_command` (console server lewat Wings), `server_status`. Semua akses tetap di volume server lewat Wings dan dicatat di `alfa_ai_agent_audit_logs` + Activity log.
-- Tabel: `alfa_ai_agent_configs`, `alfa_ai_agent_conversations`, `alfa_ai_agent_messages`, `alfa_ai_agent_audit_logs`.
+- Tabel: `alfa_ai_agent_configs`, `alfa_ai_agent_conversations`, `alfa_ai_agent_messages`, `alfa_ai_agent_audit_logs`, `alfa_ai_agent_models`.
 - UI: sidebar riwayat percakapan yang bisa dibuka/tutup lewat tombol hamburger (drawer di HP, panel di desktop), form konfigurasi, tes koneksi, chat dengan tampilan tool call, animasi menghormati `prefers-reduced-motion: reduce`.
 - Kode frontend extension: `extensions/alfa-ai-agent/src/client/`; backend: `extensions/alfa-ai-agent/src/` + `routes/server.php` (prefix `/api/client/servers/{server}/extensions/alfa-ai-agent`).
 

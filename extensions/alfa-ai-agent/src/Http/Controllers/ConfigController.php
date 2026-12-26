@@ -29,7 +29,7 @@ class ConfigController extends AgentController
         $data = $request->validate([
             'endpoint' => ['required', 'string', 'max:2048'],
             'api_key' => ['nullable', 'string', 'max:4096'],
-            'model' => ['nullable', 'string', 'max:120'],
+            'model' => ['nullable', 'string', 'max:191'],
             'custom_instruction' => ['nullable', 'string', 'max:8000'],
             'enabled' => ['sometimes', 'boolean'],
             'clear_api_key' => ['sometimes', 'boolean'],

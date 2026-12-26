@@ -1,16 +1,30 @@
 import { FormEvent, useEffect, useState } from 'react';
 import {
+    Activity,
     CheckCircle2,
+    Download,
     Eye,
     EyeOff,
     KeyRound,
     LoaderCircle,
     PlugZap,
+    PowerOff,
     Save,
+    Trash2,
     TriangleAlert,
     X,
 } from 'lucide-react';
-import { aaApi, formatTime, type AiConfig, type ConfigResponse } from './api';
+import {
+    aaApi,
+    formatTime,
+    type AiConfig,
+    type AiModel,
+    type ConfigResponse,
+    type ImportModelsResponse,
+    type ModelsActionResponse,
+    type ModelsResponse,
+    type TestModelsResponse,
+} from './api';
 
 type Props = {
     serverIdentifier: string;
@@ -18,6 +32,12 @@ type Props = {
     onSaved: (config: AiConfig) => void;
     onClose?: () => void;
 };
+
+function modelStatusLabel(status: string): string {
+    if (status === 'alive') return 'hidup';
+    if (status === 'dead') return 'mati';
+    return 'belum dites';
+}
 
 export default function ConfigForm({ serverIdentifier, config, onSaved, onClose }: Props) {
     const [endpoint, setEndpoint] = useState(config.endpoint ?? '');
@@ -31,6 +51,11 @@ export default function ConfigForm({ serverIdentifier, config, onSaved, onClose 
     const [testing, setTesting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
+    const [models, setModels] = useState<AiModel[]>([]);
+    const [modelsLoading, setModelsLoading] = useState(true);
+    const [modelBusy, setModelBusy] = useState<string | null>(null);
+
+    const busy = saving || testing || modelBusy !== null;
 
     useEffect(() => {
         setEndpoint(config.endpoint ?? '');
@@ -38,6 +63,24 @@ export default function ConfigForm({ serverIdentifier, config, onSaved, onClose 
         setCustomInstruction(config.custom_instruction ?? '');
         setEnabled(config.enabled ?? true);
     }, [config.endpoint, config.model, config.custom_instruction, config.enabled]);
+
+    useEffect(() => {
+        let cancelled = false;
+        setModelsLoading(true);
+        aaApi<ModelsResponse>(serverIdentifier, '/config/models')
+            .then((response) => {
+                if (!cancelled) setModels(response.models);
+            })
+            .catch(() => {
+                // Abaikan: daftar model bisa diambil ulang lewat tombol Import.
+            })
+            .finally(() => {
+                if (!cancelled) setModelsLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [serverIdentifier]);
 
     const validate = (): string | null => {
         if (!endpoint.trim()) return 'Endpoint wajib diisi.';
@@ -75,7 +118,7 @@ export default function ConfigForm({ serverIdentifier, config, onSaved, onClose 
 
     const handleSave = async (event: FormEvent) => {
         event.preventDefault();
-        if (saving || testing) return;
+        if (busy) return;
         setError(null);
         setSuccess(null);
         setSaving(true);
@@ -90,7 +133,7 @@ export default function ConfigForm({ serverIdentifier, config, onSaved, onClose 
     };
 
     const handleTest = async () => {
-        if (saving || testing) return;
+        if (busy) return;
         setError(null);
         setSuccess(null);
         setTesting(true);
@@ -113,6 +156,132 @@ export default function ConfigForm({ serverIdentifier, config, onSaved, onClose 
             setTesting(false);
         }
     };
+
+    const importModels = async (freeOnly: boolean) => {
+        if (busy) return;
+        setError(null);
+        setSuccess(null);
+
+        if (!endpoint.trim()) {
+            setError('Endpoint wajib diisi sebelum import model.');
+            return;
+        }
+        if (apiKey.trim() === '' && (clearApiKey || !config.has_api_key)) {
+            setError('API key wajib diisi sebelum import model.');
+            return;
+        }
+
+        setModelBusy(freeOnly ? 'free' : 'import');
+        try {
+            const response = await aaApi<ImportModelsResponse>(serverIdentifier, '/config/models/import', {
+                method: 'POST',
+                body: JSON.stringify({
+                    endpoint: endpoint.trim(),
+                    api_key: apiKey.trim() === '' ? null : apiKey.trim(),
+                    free_only: freeOnly,
+                }),
+            });
+            setModels(response.models);
+            setSuccess(response.message);
+            if (model.trim() === '') {
+                const first = response.models.find((item) => item.enabled);
+                if (first) setModel(first.model_id);
+            }
+        } catch (err) {
+            setError((err as Error).message);
+        } finally {
+            setModelBusy(null);
+        }
+    };
+
+    const testModels = async () => {
+        if (busy) return;
+        setError(null);
+        setSuccess(null);
+        if (models.length === 0) {
+            setError('Import model dulu sebelum tes.');
+            return;
+        }
+        setModelBusy('test');
+        try {
+            const response = await aaApi<TestModelsResponse>(serverIdentifier, '/config/models/test', {
+                method: 'POST',
+                body: JSON.stringify({}),
+            });
+            setModels(response.models);
+            setSuccess(response.message);
+        } catch (err) {
+            setError((err as Error).message);
+        } finally {
+            setModelBusy(null);
+        }
+    };
+
+    const disableDeadModels = async () => {
+        if (busy) return;
+        setError(null);
+        setSuccess(null);
+        if (models.length === 0) {
+            setError('Belum ada model tersimpan.');
+            return;
+        }
+        setModelBusy('disable-dead');
+        try {
+            const response = await aaApi<ModelsActionResponse>(
+                serverIdentifier,
+                '/config/models/disable-dead',
+                { method: 'POST', body: JSON.stringify({}) }
+            );
+            setModels(response.models);
+            setSuccess(response.message);
+        } catch (err) {
+            setError((err as Error).message);
+        } finally {
+            setModelBusy(null);
+        }
+    };
+
+    const removeAllModels = async () => {
+        if (busy) return;
+        if (!window.confirm('Hapus semua model yang diimport?')) return;
+        setError(null);
+        setSuccess(null);
+        setModelBusy('remove');
+        try {
+            const response = await aaApi<ModelsActionResponse>(serverIdentifier, '/config/models', {
+                method: 'DELETE',
+            });
+            setModels(response.models);
+            setSuccess(response.message);
+        } catch (err) {
+            setError((err as Error).message);
+        } finally {
+            setModelBusy(null);
+        }
+    };
+
+    const toggleModel = async (item: AiModel) => {
+        if (busy) return;
+        setError(null);
+        setModelBusy(`toggle-${item.id}`);
+        try {
+            const response = await aaApi<ModelsActionResponse>(
+                serverIdentifier,
+                `/config/models/${item.id}`,
+                {
+                    method: 'PATCH',
+                    body: JSON.stringify({ enabled: !item.enabled }),
+                }
+            );
+            setModels(response.models);
+        } catch (err) {
+            setError((err as Error).message);
+        } finally {
+            setModelBusy(null);
+        }
+    };
+
+    const loadingIcon = <LoaderCircle size={15} className="aa-spin" aria-hidden />;
 
     return (
         <section className="aa-card aa-config" aria-label="Konfigurasi AI Agent">
@@ -196,7 +365,7 @@ export default function ConfigForm({ serverIdentifier, config, onSaved, onClose 
                 <div className="aa-grid-2">
                     <label className="aa-field">
                         <span>
-                            Model <small>nama model di endpoint</small>
+                            Model <small>nama model di endpoint · bisa manual atau pilih dari daftar</small>
                         </span>
                         <input
                             type="text"
@@ -205,7 +374,16 @@ export default function ConfigForm({ serverIdentifier, config, onSaved, onClose 
                             placeholder="gpt-4o-mini"
                             spellCheck={false}
                             autoComplete="off"
+                            list="aa-model-options"
+                            maxLength={191}
                         />
+                        <datalist id="aa-model-options">
+                            {models
+                                .filter((item) => item.enabled)
+                                .map((item) => (
+                                    <option key={item.id} value={item.model_id} />
+                                ))}
+                        </datalist>
                     </label>
 
                     <label className="aa-field aa-field-toggle">
@@ -221,6 +399,108 @@ export default function ConfigForm({ serverIdentifier, config, onSaved, onClose 
                             <span>{enabled ? 'Aktif' : 'Nonaktif'}</span>
                         </button>
                     </label>
+                </div>
+
+                <div className="aa-model-tools">
+                    <div className="aa-model-actions">
+                        <button
+                            type="button"
+                            className="aa-btn"
+                            onClick={() => void importModels(false)}
+                            disabled={busy}
+                        >
+                            {modelBusy === 'import' ? loadingIcon : <Download size={15} aria-hidden />}
+                            <span>{modelBusy === 'import' ? 'Scan...' : 'Import dari /models'}</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="aa-btn"
+                            onClick={() => void importModels(true)}
+                            disabled={busy}
+                        >
+                            {modelBusy === 'free' ? loadingIcon : <Download size={15} aria-hidden />}
+                            <span>{modelBusy === 'free' ? 'Scan...' : 'Import free only'}</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="aa-btn"
+                            onClick={() => void testModels()}
+                            disabled={busy || models.length === 0}
+                        >
+                            {modelBusy === 'test' ? loadingIcon : <Activity size={15} aria-hidden />}
+                            <span>{modelBusy === 'test' ? 'Menguji...' : 'Test all models'}</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="aa-btn"
+                            onClick={() => void disableDeadModels()}
+                            disabled={busy || models.length === 0}
+                        >
+                            {modelBusy === 'disable-dead' ? loadingIcon : <PowerOff size={15} aria-hidden />}
+                            <span>Disable dead models</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="aa-btn is-danger"
+                            onClick={() => void removeAllModels()}
+                            disabled={busy || models.length === 0}
+                        >
+                            {modelBusy === 'remove' ? loadingIcon : <Trash2 size={15} aria-hidden />}
+                            <span>Remove all models</span>
+                        </button>
+                    </div>
+
+                    {modelsLoading ? (
+                        <p className="aa-hint aa-hint-tight">Memuat daftar model...</p>
+                    ) : models.length === 0 ? (
+                        <p className="aa-hint aa-hint-tight">
+                            Belum ada daftar model. Klik "Import dari /models" untuk scan model pakai endpoint +
+                            API key di atas.
+                        </p>
+                    ) : (
+                        <div className="aa-model-list" aria-label="Daftar model">
+                            <div className="aa-model-list-head">
+                                <span>{models.length} model tersimpan</span>
+                                <small>
+                                    {models.filter((item) => item.enabled).length} aktif · klik model untuk dipakai
+                                </small>
+                            </div>
+                            {models.map((item) => (
+                                <div
+                                    key={item.id}
+                                    className={`aa-model-item ${
+                                        model === item.model_id ? 'is-selected' : ''
+                                    } ${!item.enabled ? 'is-disabled' : ''}`}
+                                >
+                                    <button
+                                        type="button"
+                                        className="aa-model-pick"
+                                        onClick={() => {
+                                            if (item.enabled) setModel(item.model_id);
+                                        }}
+                                        disabled={!item.enabled}
+                                        title={item.model_id}
+                                    >
+                                        <span className="aa-model-id">{item.model_id}</span>
+                                        {item.is_free ? <span className="aa-badge is-free">free</span> : null}
+                                        <span className={`aa-badge is-${item.status}`}>
+                                            {modelStatusLabel(item.status)}
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`aa-model-toggle ${item.enabled ? 'is-on' : ''}`}
+                                        role="switch"
+                                        aria-checked={item.enabled}
+                                        onClick={() => void toggleModel(item)}
+                                        disabled={busy}
+                                    >
+                                        {item.enabled ? 'Aktif' : 'Nonaktif'}
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
                 <label className="aa-field">
@@ -250,21 +530,17 @@ export default function ConfigForm({ serverIdentifier, config, onSaved, onClose 
                 ) : null}
 
                 <div className="aa-config-actions">
-                    <button type="submit" className="aa-btn is-primary" disabled={saving || testing}>
-                        {saving ? <LoaderCircle size={15} className="aa-spin" aria-hidden /> : <Save size={15} aria-hidden />}
+                    <button type="submit" className="aa-btn is-primary" disabled={busy}>
+                        {saving ? loadingIcon : <Save size={15} aria-hidden />}
                         {saving ? 'Menyimpan...' : 'Simpan'}
                     </button>
                     <button
                         type="button"
                         className="aa-btn"
                         onClick={handleTest}
-                        disabled={saving || testing}
+                        disabled={busy}
                     >
-                        {testing ? (
-                            <LoaderCircle size={15} className="aa-spin" aria-hidden />
-                        ) : (
-                            <PlugZap size={15} aria-hidden />
-                        )}
+                        {testing ? loadingIcon : <PlugZap size={15} aria-hidden />}
                         {testing ? 'Menguji...' : 'Tes Koneksi'}
                     </button>
                     {config.last_tested_at ? (
@@ -282,7 +558,8 @@ export default function ConfigForm({ serverIdentifier, config, onSaved, onClose 
                 <p className="aa-hint aa-hint-tight">
                     Batas global: {config.settings.max_steps} langkah/pesan · file maks{' '}
                     {Math.round(config.settings.max_file_bytes / 1024)} KB · timeout{' '}
-                    {config.settings.request_timeout} detik.
+                    {config.settings.request_timeout} detik · model maks{' '}
+                    {config.settings.max_models} · tes maks {config.settings.max_test_models} model.
                 </p>
             </form>
         </section>

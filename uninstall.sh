@@ -61,6 +61,7 @@ DATA_TABLES=(
     alfa_music_tracks
     alfa_announcements
     alfa_visits
+    alfa_ai_agent_models
     alfa_ai_agent_configs
     alfa_ai_agent_conversations
     alfa_ai_agent_messages
@@ -73,6 +74,8 @@ DATA_MIGRATIONS=(
     2026_12_23_000003_create_alfa_leaderboard_table
     2026_12_23_000004_create_alfa_music_tracks_table
     2026_12_26_000001_create_alfa_ai_agent_tables
+    2026_12_27_000001_create_alfa_ai_agent_models_table
+    2026_12_27_000002_widen_alfa_ai_agent_model_column
 )
 
 log() { printf '\n[alfa-uninstall] %s\n' "$*"; }

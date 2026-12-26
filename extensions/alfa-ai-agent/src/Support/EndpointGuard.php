@@ -45,6 +45,44 @@ final class EndpointGuard
     }
 
     /**
+     * URL daftar model OpenAI-compatible (/models) dari endpoint yang diisi user.
+     * Menerima base URL (https://host/v1), URL chat completions penuh, atau URL /models.
+     */
+    public static function modelsUrl(string $endpoint, bool $resolve = true): string
+    {
+        $endpoint = trim($endpoint);
+        if ($endpoint === '') {
+            throw new InvalidArgumentException('Endpoint wajib diisi.');
+        }
+
+        $parts = parse_url($endpoint);
+        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+            throw new InvalidArgumentException('Format endpoint tidak valid. Gunakan URL http(s) lengkap.');
+        }
+
+        $scheme = strtolower((string) $parts['scheme']);
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            throw new InvalidArgumentException('Endpoint harus memakai http atau https.');
+        }
+
+        $path = rtrim((string) ($parts['path'] ?? ''), '/');
+        $path = (string) preg_replace('#/chat/completions$#i', '', $path);
+        $path = (string) preg_replace('#/models$#i', '', $path);
+        $path = rtrim($path, '/');
+
+        $url = $scheme.'://'.$parts['host']
+            .(isset($parts['port']) ? ':'.$parts['port'] : '')
+            .$path.'/models';
+        if (isset($parts['query']) && $parts['query'] !== '') {
+            $url .= '?'.$parts['query'];
+        }
+
+        self::assertAllowed($url, $resolve);
+
+        return $url;
+    }
+
+    /**
      * Tolak URL internal/private/localhost agar endpoint tidak bisa dipakai SSRF ke jaringan panel.
      */
     public static function assertAllowed(string $url, bool $resolve = true): void

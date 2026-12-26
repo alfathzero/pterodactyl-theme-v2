@@ -26,6 +26,16 @@ class AlfaAiAgentProvider extends ExtensionProvider
                 ->help('Timeout koneksi ke endpoint LLM. Default 120 detik.')
                 ->field('number')
                 ->normalizeUsing(fn (mixed $value): mixed => $value === null ? null : (int) $value),
+            ExtensionSettingDefinition::make('max_models', 'max_models', 300, ['integer', 'min:1', 'max:1000'])
+                ->label('Maksimal model tersimpan per server')
+                ->help('Batas jumlah model hasil scan /models yang disimpan per server. Default 300.')
+                ->field('number')
+                ->normalizeUsing(fn (mixed $value): mixed => $value === null ? null : (int) $value),
+            ExtensionSettingDefinition::make('max_test_models', 'max_test_models', 20, ['integer', 'min:1', 'max:100'])
+                ->label('Maksimal model diuji per tes')
+                ->help('Batas jumlah model yang diuji dalam satu klik "Test all models". Default 20.')
+                ->field('number')
+                ->normalizeUsing(fn (mixed $value): mixed => $value === null ? null : (int) $value),
         ]));
     }
 

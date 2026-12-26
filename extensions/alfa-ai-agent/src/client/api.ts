@@ -17,7 +17,47 @@ export type AiConfig = {
         max_steps: number;
         max_file_bytes: number;
         request_timeout: number;
+        max_models: number;
+        max_test_models: number;
     };
+};
+
+export type AiModel = {
+    id: number;
+    model_id: string;
+    display_name: string | null;
+    owned_by: string | null;
+    is_free: boolean;
+    status: 'untested' | 'alive' | 'dead' | string;
+    enabled: boolean;
+    last_tested_at: string | null;
+    last_test_status: string | null;
+};
+
+export type ModelsResponse = {
+    models: AiModel[];
+};
+
+export type ImportModelsResponse = ModelsResponse & {
+    message: string;
+    total_fetched: number;
+    imported: number;
+    added: number;
+    updated: number;
+    skipped: number;
+    truncated: boolean;
+};
+
+export type TestModelsResponse = ModelsResponse & {
+    message: string;
+    tested: number;
+    alive: number;
+    dead: number;
+    total: number;
+};
+
+export type ModelsActionResponse = ModelsResponse & {
+    message: string;
 };
 
 export type Conversation = {

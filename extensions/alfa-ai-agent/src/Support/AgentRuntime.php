@@ -111,12 +111,16 @@ final class AgentRuntime
     public function callModel(
         object $config,
         array $messages,
-        bool $withTools = true
+        bool $withTools = true,
+        ?string $modelOverride = null,
+        ?int $maxTokens = null
     ): array {
         $settings = ConfigRepository::settings();
         $url = EndpointGuard::chatCompletionsUrl((string) $config->endpoint);
         $apiKey = ConfigRepository::apiKey($config);
-        $model = is_string($config->model) && $config->model !== '' ? $config->model : 'gpt-4o-mini';
+        $model = $modelOverride !== null && trim($modelOverride) !== ''
+            ? $modelOverride
+            : (is_string($config->model) && $config->model !== '' ? $config->model : 'gpt-4o-mini');
 
         $headers = ['Accept' => 'application/json'];
         if ($apiKey !== null) {
@@ -127,7 +131,7 @@ final class AgentRuntime
             'model' => $model,
             'messages' => $messages,
             'temperature' => 0.3,
-            'max_tokens' => 4096,
+            'max_tokens' => $maxTokens ?? 4096,
         ];
         if ($withTools) {
             $payload['tools'] = self::TOOLS;
