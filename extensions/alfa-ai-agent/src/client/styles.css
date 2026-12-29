@@ -16,9 +16,9 @@
     --aa-ok: #34d399;
 
     width: 100%;
-    max-width: 1180px;
+    max-width: 1360px;
     margin: 0 auto;
-    padding: 16px 14px 96px;
+    padding: 16px 16px 96px;
     color: var(--aa-fg);
     display: flex;
     flex-direction: column;
@@ -333,7 +333,7 @@
     background: linear-gradient(140deg, var(--aa-accent), var(--aa-accent-2));
 }
 .aa-bubble {
-    max-width: min(86%, 720px);
+    max-width: min(96%, 1140px);
     border-radius: 14px;
     border: 1px solid var(--aa-border);
     background: color-mix(in srgb, var(--aa-fg) 5%, transparent);
@@ -342,6 +342,7 @@
     flex-direction: column;
     gap: 6px;
     min-width: 0;
+    width: fit-content;
 }
 .aa-msg.is-user .aa-bubble {
     background: color-mix(in srgb, var(--aa-accent) 17%, transparent);
@@ -498,7 +499,8 @@
     min-width: 0;
 }
 .aa-msg.is-toolonly .aa-tools {
-    max-width: min(86%, 720px);
+    max-width: min(96%, 1140px);
+    width: fit-content;
 }
 .aa-tool {
     border-radius: 12px;
