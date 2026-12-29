@@ -41,9 +41,9 @@ function gauss(): number {
 }
 
 const ARMS = 2;
-const ARM_WRAP = 4.2;
-const TILT = 1.14; // ~65 deg miring -> elips 3D ala Andromeda/Bima Sakti
-const ROLL = -0.48; // ~-27.5 deg diagonal kiri-bawah ke kanan-atas
+const ARM_WRAP = 4.4;
+const TILT = 0.92; // ~53 deg — agak miring, tapi lengan spiral gak dempul jadi satu
+const ROLL = -0.42; // ~-24 deg diagonal kiri-bawah ke kanan-atas
 
 const CORE_COLORS = ['255,247,237', '254,243,199', '253,230,138', '255,255,255'];
 const ARM_COLORS = ['147,197,253', '103,232,249', '165,180,252', '196,181,253', '224,242,254'];
@@ -55,7 +55,8 @@ function pick<T>(arr: T[]): T {
 function buildGalaxy(discR: number): { stars: Star[]; puffs: NebulaPuff[] } {
     const stars: Star[] = [];
     const puffs: NebulaPuff[] = [];
-    const totalStars = 2800;
+    // Kerapatan bintang ikut luas galaksi (supaya desktop gede gak jadi jarang/burem)
+    const totalStars = Math.min(14000, Math.round(3200 * 1.4 * (discR / 446) ** 2));
 
     for (let i = 0; i < totalStars; i += 1) {
         let x: number;
@@ -63,16 +64,16 @@ function buildGalaxy(discR: number): { stars: Star[]; puffs: NebulaPuff[] } {
         let z: number;
         let isCore = false;
 
-        if (i < totalStars * 0.28) {
+        if (i < totalStars * 0.24) {
             // Inti padat (bulge) hangat
             isCore = true;
-            const r = Math.abs(gauss()) * discR * 0.18;
+            const r = Math.abs(gauss()) * discR * 0.16;
             const th = Math.random() * Math.PI * 2;
             const ph = Math.acos(2 * Math.random() - 1);
             x = r * Math.sin(ph) * Math.cos(th);
             y = r * Math.sin(ph) * Math.sin(th);
             z = r * Math.cos(ph) * 0.45;
-        } else if (i < totalStars * 0.84) {
+        } else if (i < totalStars * 0.93) {
             // Lengan spiral logaritmik rapat
             const rr = (0.08 + Math.pow(Math.random(), 0.78) * 0.92) * discR;
             const arm = Math.floor(Math.random() * ARMS);
@@ -101,8 +102,8 @@ function buildGalaxy(discR: number): { stars: Star[]; puffs: NebulaPuff[] } {
             x,
             y,
             z,
-            r: isCore ? 0.45 + Math.random() * 0.95 : 0.35 + Math.random() * 1.05,
-            a: (isCore ? 0.55 : 0.35) + coreMix * 0.35 + Math.random() * 0.25,
+            r: isCore ? 0.5 + Math.random() * 1.0 : 0.42 + Math.random() * 1.05,
+            a: (isCore ? 0.72 : 0.52) + coreMix * 0.28 + Math.random() * 0.2,
             color,
             tw: 0.6 + Math.random() * 1.6,
             ph: Math.random() * Math.PI * 2,
@@ -110,32 +111,32 @@ function buildGalaxy(discR: number): { stars: Star[]; puffs: NebulaPuff[] } {
         });
     }
 
-    // Awan nebula tipis di sepanjang lengan & inti
-    for (let i = 0; i < 140; i += 1) {
-        const isCore = i < 35;
+    // Awan nebula tipis di sepanjang lengan & inti (dikecilin biar gak burem)
+    for (let i = 0; i < 70; i += 1) {
+        const isCore = i < 14;
         let x: number;
         let y: number;
         let z: number;
         if (isCore) {
-            const r = Math.abs(gauss()) * discR * 0.16;
+            const r = Math.abs(gauss()) * discR * 0.12;
             const th = Math.random() * Math.PI * 2;
             x = r * Math.cos(th);
             y = r * Math.sin(th);
-            z = gauss() * discR * 0.02;
+            z = gauss() * discR * 0.015;
         } else {
-            const rr = (0.15 + Math.random() * 0.78) * discR;
+            const rr = (0.18 + Math.random() * 0.7) * discR;
             const arm = Math.floor(Math.random() * ARMS);
-            const theta = arm * Math.PI + ARM_WRAP * Math.log(1 + (rr / discR) * 3.2) + gauss() * 0.18;
+            const theta = arm * Math.PI + ARM_WRAP * Math.log(1 + (rr / discR) * 3.2) + gauss() * 0.14;
             x = rr * Math.cos(theta);
             y = rr * Math.sin(theta);
-            z = gauss() * discR * 0.015;
+            z = gauss() * discR * 0.01;
         }
         puffs.push({
             x,
             y,
             z,
-            r: isCore ? discR * 0.09 : discR * (0.045 + Math.random() * 0.055),
-            a: isCore ? 0.045 : 0.028 + Math.random() * 0.025,
+            r: isCore ? discR * 0.05 : discR * (0.028 + Math.random() * 0.032),
+            a: isCore ? 0.022 : 0.014 + Math.random() * 0.016,
             color: isCore ? '253,230,138' : Math.random() < 0.5 ? '96,165,250' : '139,92,246',
         });
     }
@@ -145,13 +146,13 @@ function buildGalaxy(discR: number): { stars: Star[]; puffs: NebulaPuff[] } {
 
 function buildBgStars(width: number, height: number): BgStar[] {
     const list: BgStar[] = [];
-    const count = Math.min(220, Math.max(110, Math.floor((width * height) / 6500)));
+    const count = Math.min(160, Math.max(80, Math.floor((width * height) / 7200)));
     for (let i = 0; i < count; i += 1) {
         list.push({
             x: Math.random() * width,
             y: Math.random() * height,
-            r: 0.4 + Math.random() * 0.85,
-            a: 0.2 + Math.random() * 0.55,
+            r: 0.35 + Math.random() * 0.6,
+            a: 0.12 + Math.random() * 0.2,
             tw: 0.5 + Math.random() * 1.5,
             ph: Math.random() * Math.PI * 2,
             color: Math.random() < 0.25 ? '254,243,199' : '224,242,254',
@@ -184,9 +185,10 @@ function GalaxyCanvas() {
 
         const buildAll = () => {
             const isPortrait = height > width * 1.15;
-            discR = isPortrait ? width * 0.62 : Math.min(width * 0.42, height * 0.56);
+            // Lanskap: galaksi divisualkan lebar biar menyapu di belakang form
+            discR = isPortrait ? width * 0.62 : Math.min(width * 0.44, height * 0.68);
             cx = width * 0.5;
-            cy = isPortrait ? height * 0.68 : height * 0.5;
+            cy = isPortrait ? height * 0.68 : height * 0.58;
             const built = buildGalaxy(discR);
             stars = built.stars;
             puffs = built.puffs;
@@ -249,20 +251,20 @@ function GalaxyCanvas() {
                 ctx.fill();
             }
 
-            // 2. Glow elips miring di inti galaksi
+            // 2. Glow elips miring di inti galaksi (halus & kecil biar gak gumpalan burem)
             ctx.save();
             ctx.translate(cx, cy);
             ctx.rotate(ROLL);
             ctx.scale(1, Math.cos(TILT) * 1.15);
-            const coreGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, discR * 0.55);
-            coreGlow.addColorStop(0, 'rgba(255,247,237,0.42)');
-            coreGlow.addColorStop(0.18, 'rgba(253,230,138,0.22)');
-            coreGlow.addColorStop(0.45, 'rgba(96,165,250,0.12)');
+            const coreGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, discR * 0.3);
+            coreGlow.addColorStop(0, 'rgba(255,247,237,0.2)');
+            coreGlow.addColorStop(0.3, 'rgba(253,230,138,0.1)');
+            coreGlow.addColorStop(0.6, 'rgba(96,165,250,0.05)');
             coreGlow.addColorStop(1, 'rgba(96,165,250,0)');
             ctx.globalAlpha = 1;
             ctx.fillStyle = coreGlow;
             ctx.beginPath();
-            ctx.arc(0, 0, discR * 0.55, 0, Math.PI * 2);
+            ctx.arc(0, 0, discR * 0.3, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
 
@@ -285,10 +287,10 @@ function GalaxyCanvas() {
             for (const s of stars) {
                 const pt = project(s.x, s.y, s.z, cosR, sinR);
                 if (pt.sx < -20 || pt.sx > width + 20 || pt.sy < -20 || pt.sy > height + 20) continue;
-                const tw = 0.7 + 0.3 * Math.sin(elapsed * 0.0011 * s.tw + s.ph);
+                const tw = 0.78 + 0.22 * Math.sin(elapsed * 0.0011 * s.tw + s.ph);
                 const depth = Math.max(0, Math.min(1, (pt.zT / Math.max(discR, 1) + 1) / 2));
-                const alpha = Math.min(1, s.a * (0.65 + depth * 0.45) * tw);
-                const radius = Math.min(s.r * pt.persp, 1.75);
+                const alpha = Math.min(1, s.a * (0.72 + depth * 0.42) * tw);
+                const radius = Math.min(s.r * pt.persp, 1.55);
 
                 ctx.globalAlpha = alpha;
                 ctx.fillStyle = `rgb(${s.color})`;
@@ -297,10 +299,10 @@ function GalaxyCanvas() {
                 ctx.fill();
 
                 if (s.flare) {
-                    ctx.globalAlpha = alpha * 0.45;
+                    ctx.globalAlpha = alpha * 0.4;
                     ctx.strokeStyle = `rgb(${s.color})`;
-                    ctx.lineWidth = 0.7;
-                    const len = radius * 3.2;
+                    ctx.lineWidth = 0.6;
+                    const len = radius * 2.6;
                     ctx.beginPath();
                     ctx.moveTo(pt.sx - len, pt.sy);
                     ctx.lineTo(pt.sx + len, pt.sy);
