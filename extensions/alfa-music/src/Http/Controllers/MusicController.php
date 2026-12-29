@@ -12,6 +12,9 @@ class MusicController
 {
     private const ALLOWED = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'];
 
+    /** Lagu default yang diputar di halaman login kalau setting kosong. */
+    public const DEFAULT_LOGIN_TRACK = 'https://files.catbox.moe/txklmt.mp3';
+
     private function limitInt(string $key, int $default, int $min, int $max): int
     {
         $value = Extensions::settings('alfa-music')->get($key);
@@ -32,8 +35,7 @@ class MusicController
 
     public function index(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $tracks = DB::table('alfa_music_tracks')
+        $user = $request->user();        $tracks = DB::table('alfa_music_tracks')
             ->where('user_id', $user->id)
             ->orderByDesc('id')
             ->get(['id', 'title', 'filename', 'mime', 'size', 'created_at']);
@@ -56,6 +58,37 @@ class MusicController
                 'used_bytes' => (int) $tracks->sum('size'),
                 'used_tracks' => $tracks->count(),
             ],
+        ]);
+    }
+
+    /** Endpoint publik (tanpa login) buat lagu halaman login. */
+    public function loginTrack(): JsonResponse
+    {
+        $settings = Extensions::settings('alfa-music');
+
+        $enabled = $settings->get('login_music_enabled', null);
+        $enabled = $enabled === null ? true : (bool) $enabled;
+
+        $url = trim((string) $settings->get('login_track_url', ''));
+        if ($url === '' || ! preg_match('#^https?://#i', $url)) {
+            $url = self::DEFAULT_LOGIN_TRACK;
+        }
+
+        $title = trim((string) $settings->get('login_track_title', ''));
+        if ($title === '') {
+            $title = 'Lagu Login';
+        }
+
+        $art = trim((string) $settings->get('login_track_art', ''));
+        if ($art !== '' && ! preg_match('#^https?://#i', $art)) {
+            $art = '';
+        }
+
+        return new JsonResponse([
+            'enabled' => (bool) $enabled,
+            'url' => $url,
+            'title' => $title,
+            'art' => $art === '' ? null : $art,
         ]);
     }
 

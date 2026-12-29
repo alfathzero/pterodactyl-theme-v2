@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ViewProps } from '@pterodactyl/sdk/theme';
+import LoginMusic from '../components/LoginMusic';
 
 interface Star {
     x: number;
@@ -336,6 +337,7 @@ export default function LoginPage({ Default }: ViewProps<'page.auth.login'>) {
             <div className='alfa-auth-card-layer'>
                 <Default />
             </div>
+            <LoginMusic />
         </div>
     );
 }
