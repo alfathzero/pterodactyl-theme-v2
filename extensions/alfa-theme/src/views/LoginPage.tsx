@@ -40,13 +40,13 @@ function gauss(): number {
 
 function buildStars(span: number): Star[] {
     const stars: Star[] = [];
-    const coreR = span * 0.36;
-    const armR = span * 0.88;
-    for (let i = 0; i < 1900; i += 1) {
+    const coreR = span * 0.5;
+    const armR = span * 1.05;
+    for (let i = 0; i < 2300; i += 1) {
         let x: number;
         let y: number;
         let z: number;
-        if (i < 1900 * 0.72) {
+        if (i < 2300 * 0.78) {
             // Inti padat: gugus gaussian 3D
             const r = Math.abs(gauss()) * coreR;
             const th = Math.random() * Math.PI * 2;
@@ -57,20 +57,21 @@ function buildStars(span: number): Star[] {
         } else {
             // Lengan spiral (wisps) memancar dari inti
             const arm = Math.floor(Math.random() * 3);
-            const rr = (0.2 + Math.abs(gauss()) * 0.8) * armR;
+            const rr = (0.18 + Math.abs(gauss()) * 0.82) * armR;
             const ang = arm * ((Math.PI * 2) / 3) + rr * 0.009 + (Math.random() - 0.5) * 0.55;
             x = rr * Math.cos(ang);
             y = (Math.random() - 0.5) * span * 0.13;
             z = rr * Math.sin(ang) * 0.72 + (Math.random() - 0.5) * span * 0.18;
         }
         const depthF = (z + coreR) / (coreR * 2);
+        const near = Math.max(0, Math.min(1, depthF));
         stars.push({
             x,
             y,
             z,
-            r: 0.5 + Math.random() * (0.6 + Math.abs(gauss()) * 2),
-            baseA: 0.28 + Math.max(0, Math.min(1, depthF)) * 0.85,
-            bright: Math.random() < 0.17,
+            r: 0.9 + Math.random() * (1.0 + (1 - near) * 3),
+            baseA: 0.55 + near * 0.8,
+            bright: Math.random() < 0.25,
             tw: 0.5 + Math.random() * 1.8,
             ph: Math.random() * Math.PI * 2,
         });
@@ -80,12 +81,12 @@ function buildStars(span: number): Star[] {
 
 function buildFlakes(width: number, height: number): Flake[] {
     const flakes: Flake[] = [];
-    for (let i = 0; i < 30; i += 1) {
+    for (let i = 0; i < 42; i += 1) {
         flakes.push({
             x: Math.random() * width,
             y: Math.random() * height,
-            s: 5 + Math.random() * 11,
-            a: 0.05 + Math.random() * 0.13,
+            s: 6 + Math.random() * 14,
+            a: 0.1 + Math.random() * 0.2,
             rot: Math.random() * Math.PI,
             phase: Math.random() * Math.PI * 2,
         });
@@ -95,11 +96,11 @@ function buildFlakes(width: number, height: number): Flake[] {
 
 function buildDust(width: number, height: number): Dust[] {
     const dust: Dust[] = [];
-    for (let i = 0; i < 90; i += 1) {
+    for (let i = 0; i < 230; i += 1) {
         dust.push({
             x: Math.random() * width,
             y: Math.random() * height,
-            a: 0.06 + Math.random() * 0.16,
+            a: 0.14 + Math.random() * 0.28,
             tw: 0.4 + Math.random() * 1.6,
             ph: Math.random() * Math.PI * 2,
         });
@@ -124,6 +125,7 @@ function GalaxyCanvas() {
         let stars: Star[] = [];
         let flakes: Flake[] = [];
         let dust: Dust[] = [];
+        let glow: CanvasGradient | null = null;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         const buildAll = () => {
@@ -131,6 +133,13 @@ function GalaxyCanvas() {
             stars = buildStars(span);
             flakes = buildFlakes(width, height);
             dust = buildDust(width, height);
+            const cx = width / 2;
+            const cy = height * 0.3;
+            const glowR = span * 0.66;
+            glow = ctx.createRadialGradient(cx, cy, glowR * 0.08, cx, cy, glowR);
+            glow.addColorStop(0, 'rgba(99,102,241,0.30)');
+            glow.addColorStop(0.45, 'rgba(99,102,241,0.15)');
+            glow.addColorStop(1, 'rgba(99,102,241,0)');
         };
 
         const resize = () => {
@@ -187,17 +196,24 @@ function GalaxyCanvas() {
             ctx.globalAlpha = 1;
 
             const cx = width / 2;
-            const cy = height * 0.34;
+            const cy = height * 0.3;
             const span = Math.min(width, height);
             const cos = Math.cos(rotation);
             const sin = Math.sin(rotation);
             const elapsed = reduced ? 0 : t;
 
+            // Glow nebula halus di belakang gugus (gradient di-cache pas resize).
+            if (glow) {
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = glow;
+                ctx.fillRect(0, 0, width, height);
+            }
+
             for (const d of dust) {
-                ctx.globalAlpha = d.a * (0.5 + 0.5 * Math.sin(t * 0.0013 * d.tw + d.ph));
+                ctx.globalAlpha = d.a * (0.55 + 0.45 * Math.sin(t * 0.0013 * d.tw + d.ph));
                 ctx.fillStyle = 'rgba(186,230,253,1)';
                 ctx.beginPath();
-                ctx.arc(d.x, d.y, 0.7, 0, Math.PI * 2);
+                ctx.arc(d.x, d.y, 0.8, 0, Math.PI * 2);
                 ctx.fill();
             }
 
@@ -208,9 +224,9 @@ function GalaxyCanvas() {
                 const sx = cx + x1 * p;
                 const sy = cy + s.y * p;
                 if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) continue;
-                const depth = z1 / span; // -0.88..0.88
-                const alpha = s.baseA * (0.55 + ((depth + 0.6) / 1.2) * 0.5);
-                const radius = Math.min(s.r * p * (width / 900), 3.6);
+                const depth = z1 / span; // -1.05..1.05
+                const alpha = s.baseA * (0.85 + ((depth + 0.6) / 1.2) * 0.3);
+                const radius = Math.min(s.r * p * (width / 950), 5);
                 drawStar(sx, sy, radius, alpha, s.bright, elapsed, s.tw, s.ph);
             }
 
