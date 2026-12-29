@@ -1,9 +1,10 @@
 import { ExternalLink } from 'lucide-react';
-import { Icon, NavigationLabel, SubNavigation, SubNavigationLayout } from '@pterodactyl/sdk';
+import { Icon, NavigationLabel, SubNavigation, SubNavigationLayout, type SubNavigationItemState } from '@pterodactyl/sdk';
 import { Main, Slot, type NavItem, type ViewProps } from '@pterodactyl/sdk/theme';
 import Orb from '../components/Orb';
 import MusicOrb from '../components/MusicOrb';
 import AnnouncementIsland from '../components/AnnouncementIsland';
+import MobileSubNav from '../components/MobileSubNav';
 
 /**
  * Extension yang selalu ditempel di baris navigasi (tidak masuk menu "More" di HP).
@@ -34,29 +35,42 @@ export default function ServerLayout({ model, className, children }: ViewProps<'
         return true;
     };
 
+    const renderRowItem = (item: NavItem, state: SubNavigationItemState) =>
+        item === adminLink ? (
+            <AdminLinkLabel placement={state.placement} />
+        ) : (
+            <NavigationLabel
+                label={item.label}
+                group={item.group}
+                icon={item.extensionId === undefined ? null : item.icon}
+                badge={state.badge}
+            />
+        );
+
+    const renderMobileItem = (item: NavItem, state: SubNavigationItemState) =>
+        item === adminLink ? (
+            <AdminLinkLabel placement='menu' />
+        ) : (
+            <NavigationLabel label={item.label} group={item.group} icon={item.icon} badge={state.badge} />
+        );
+
     return (
         <div className='alfa-shell'>
             <SubNavigationLayout
                 className={className}
                 navigation={
-                    <SubNavigation
-                        items={items}
-                        canOverflow={canOverflow}
-                        renderItem={(item, state) =>
-                            item === adminLink ? (
-                                <AdminLinkLabel placement={state.placement} />
-                            ) : (
-                                <NavigationLabel
-                                    label={item.label}
-                                    group={item.group}
-                                    icon={item.extensionId === undefined ? null : item.icon}
-                                    badge={state.badge}
-                                />
-                            )
-                        }
-                        before={<Slot name='server.navigation.before' data={model.server} />}
-                        after={<Slot name='server.navigation.after' data={model.server} />}
-                    />
+                    <>
+                        <MobileSubNav items={items} renderItem={renderMobileItem} label='Navigasi server' />
+                        <div className='alfa-subnav-desktop'>
+                            <SubNavigation
+                                items={items}
+                                canOverflow={canOverflow}
+                                renderItem={renderRowItem}
+                                before={<Slot name='server.navigation.before' data={model.server} />}
+                                after={<Slot name='server.navigation.after' data={model.server} />}
+                            />
+                        </div>
+                    </>
                 }
             >
                 <Main>{children}</Main>

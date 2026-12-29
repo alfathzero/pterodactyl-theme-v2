@@ -1265,3 +1265,73 @@ main,
         padding-right: 0.5rem !important;
     }
 }
+
+/* ============================================================
+   Mobile collapsible sub-navigation (server & account)
+   ============================================================ */
+.alfa-subnav-desktop { display: none; width: 100%; }
+.alfa-mnav { width: 100%; padding: 14px 16px 0; }
+
+.alfa-mnav-toggle {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--alfa-stroke);
+    background: var(--card);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+    backdrop-filter: blur(16px) saturate(145%);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+    color: var(--foreground);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.alfa-mnav-toggle:active { background: var(--popover); }
+
+.alfa-mnav-ic { width: 16px; height: 16px; flex: none; }
+.alfa-mnav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.alfa-mnav-chev { width: 16px; height: 16px; flex: none; transition: transform 0.18s ease; }
+.alfa-mnav[data-open='true'] .alfa-mnav-chev { transform: rotate(180deg); }
+
+.alfa-mnav-list {
+    display: none;
+    margin-top: 8px;
+    padding: 6px;
+    border-radius: 14px;
+    border: 1px solid var(--alfa-stroke);
+    background: var(--card);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+
+.alfa-mnav[data-open='true'] .alfa-mnav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.alfa-mnav-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.alfa-mnav-item:hover { background: rgba(255, 255, 255, 0.06); color: var(--foreground); }
+.alfa-mnav-item[data-status='active'] { background: rgba(139, 92, 246, 0.16); color: var(--foreground); }
+.alfa-mnav-item svg { width: 16px; height: 16px; flex: none; }
+
+@media (min-width: 1024px) {
+    .alfa-subnav-desktop { display: block; }
+    .alfa-mnav { display: none; }
+}
