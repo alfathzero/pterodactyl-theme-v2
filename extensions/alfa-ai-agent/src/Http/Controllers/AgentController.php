@@ -61,7 +61,7 @@ abstract class AgentController
             'title' => (string) $row->title,
             'created_at' => $row->created_at,
             'updated_at' => $row->updated_at,
-            'last_message' => $last?->content !== null ? mb_substr((string) $last->content, 0, 120) : null,
+            'last_message' => $last?->content !== null ? self::previewText((string) $last->content) : null,
             'run_status' => $isRunning ? 'running' : 'idle',
             'is_running' => $isRunning,
             'run_started_at' => $row->run_started_at ?? null,
@@ -95,5 +95,15 @@ abstract class AgentController
             ->map(fn (object $row): array => $this->messagePayload($row))
             ->values()
             ->all();
+    }
+
+    private static function previewText(string $text): string
+    {
+        $text = preg_replace('/```[\s\S]*?```/', ' [kode] ', $text) ?? $text;
+        $text = preg_replace('/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/', '$1', $text) ?? $text;
+        $text = preg_replace('/[#*_`>~]+/', '', $text) ?? $text;
+        $text = trim(preg_replace('/\s+/', ' ', $text) ?? $text);
+
+        return mb_substr($text, 0, 120);
     }
 }

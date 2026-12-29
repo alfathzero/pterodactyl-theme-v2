@@ -1,4 +1,4 @@
-import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCurrentServer } from '@pterodactyl/sdk';
 import {
     Bot,
@@ -28,28 +28,181 @@ import {
 import ConfigForm from './ConfigForm';
 import ConversationSidebar from './ConversationSidebar';
 
-function RichText({ text }: { text: string }) {
-    const parts = text.split(/(```[\s\S]*?```)/g);
+function renderInlineMarkdown(text: string): ReactNode[] {
+    const nodes: ReactNode[] = [];
+    const pattern = /`([^`\n]+)`|\*\*([^\n]+?)\*\*|\*([^*\n]+)\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
+    let lastIndex = 0;
+    let nodeKey = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = pattern.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+            nodes.push(text.slice(lastIndex, match.index));
+        }
+
+        if (match[1] !== undefined) {
+            nodes.push(
+                <code key={`inline-code-${nodeKey++}`} className="aa-inline-code">
+                    {match[1]}
+                </code>
+            );
+        } else if (match[2] !== undefined) {
+            nodes.push(<strong key={`bold-${nodeKey++}`}>{renderInlineMarkdown(match[2])}</strong>);
+        } else if (match[3] !== undefined) {
+            nodes.push(<em key={`italic-${nodeKey++}`}>{renderInlineMarkdown(match[3])}</em>);
+        } else if (match[4] !== undefined && match[5] !== undefined) {
+            nodes.push(
+                <a
+                    key={`link-${nodeKey++}`}
+                    className="aa-md-link"
+                    href={match[5]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    {renderInlineMarkdown(match[4])}
+                </a>
+            );
+        }
+
+        lastIndex = match.index + match[0].length;
+    }
+
+    if (lastIndex < text.length) {
+        nodes.push(text.slice(lastIndex));
+    }
+
+    return nodes;
+}
+
+function isMarkdownBlockStart(line: string): boolean {
+    const trimmed = line.trimStart();
     return (
-        <>
-            {parts.map((part, index) => {
-                if (part.startsWith('```')) {
-                    const body = part.replace(/^```[^\n]*\n?/, '').replace(/```$/, '');
-                    return (
-                        <pre key={index} className="aa-code">
-                            <code>{body}</code>
-                        </pre>
-                    );
-                }
-                if (!part) return null;
-                return (
-                    <span key={index} className="aa-text">
-                        {part}
-                    </span>
-                );
-            })}
-        </>
+        trimmed.startsWith('```') ||
+        /^#{1,6}\s+/.test(trimmed) ||
+        /^>\s?/.test(trimmed) ||
+        /^[-*+]\s+/.test(trimmed) ||
+        /^\d+[.)]\s+/.test(trimmed) ||
+        /^([-*_])(?:\s*\1){2,}\s*$/.test(trimmed)
     );
+}
+
+function renderMarkdownBlocks(text: string): ReactNode[] {
+    const lines = text.replace(/\r\n/g, '\n').split('\n');
+    const blocks: ReactNode[] = [];
+    let index = 0;
+    let blockKey = 0;
+
+    while (index < lines.length) {
+        const line = lines[index];
+
+        if (line.trim() === '') {
+            index++;
+            continue;
+        }
+
+        if (line.trimStart().startsWith('```')) {
+            const codeLines: string[] = [];
+            index++;
+            while (index < lines.length && !lines[index].trimStart().startsWith('```')) {
+                codeLines.push(lines[index]);
+                index++;
+            }
+            if (index < lines.length) index++;
+            blocks.push(
+                <pre key={`code-${blockKey++}`} className="aa-code">
+                    <code>{codeLines.join('\n')}</code>
+                </pre>
+            );
+            continue;
+        }
+
+        const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
+        if (heading) {
+            const level = heading[1].length;
+            blocks.push(
+                <div
+                    key={`heading-${blockKey++}`}
+                    className={`aa-md-heading is-level-${Math.min(level, 4)}`}
+                    role="heading"
+                    aria-level={Math.min(level, 4)}
+                >
+                    {renderInlineMarkdown(heading[2])}
+                </div>
+            );
+            index++;
+            continue;
+        }
+
+        if (/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)) {
+            blocks.push(<hr key={`hr-${blockKey++}`} className="aa-md-hr" />);
+            index++;
+            continue;
+        }
+
+        if (/^\s{0,3}>\s?/.test(line)) {
+            const quoteLines: string[] = [];
+            while (index < lines.length && /^\s{0,3}>\s?/.test(lines[index])) {
+                quoteLines.push(lines[index].replace(/^\s{0,3}>\s?/, ''));
+                index++;
+            }
+            blocks.push(
+                <blockquote key={`quote-${blockKey++}`} className="aa-md-quote">
+                    {renderInlineMarkdown(quoteLines.join('\n'))}
+                </blockquote>
+            );
+            continue;
+        }
+
+        if (/^\s{0,3}[-*+]\s+/.test(line)) {
+            const items: string[] = [];
+            while (index < lines.length && /^\s{0,3}[-*+]\s+/.test(lines[index])) {
+                items.push(lines[index].replace(/^\s{0,3}[-*+]\s+/, ''));
+                index++;
+            }
+            blocks.push(
+                <ul key={`ul-${blockKey++}`} className="aa-md-list">
+                    {items.map((item, itemIndex) => (
+                        <li key={itemIndex}>{renderInlineMarkdown(item)}</li>
+                    ))}
+                </ul>
+            );
+            continue;
+        }
+
+        if (/^\s{0,3}\d+[.)]\s+/.test(line)) {
+            const items: string[] = [];
+            while (index < lines.length && /^\s{0,3}\d+[.)]\s+/.test(lines[index])) {
+                items.push(lines[index].replace(/^\s{0,3}\d+[.)]\s+/, ''));
+                index++;
+            }
+            blocks.push(
+                <ol key={`ol-${blockKey++}`} className="aa-md-list is-ordered">
+                    {items.map((item, itemIndex) => (
+                        <li key={itemIndex}>{renderInlineMarkdown(item)}</li>
+                    ))}
+                </ol>
+            );
+            continue;
+        }
+
+        const paragraphLines = [line];
+        index++;
+        while (index < lines.length && lines[index].trim() !== '' && !isMarkdownBlockStart(lines[index])) {
+            paragraphLines.push(lines[index]);
+            index++;
+        }
+        blocks.push(
+            <p key={`p-${blockKey++}`} className="aa-md-p">
+                {renderInlineMarkdown(paragraphLines.join('\n'))}
+            </p>
+        );
+    }
+
+    return blocks;
+}
+
+function RichText({ text }: { text: string }) {
+    return <div className="aa-md">{renderMarkdownBlocks(text)}</div>;
 }
 
 function toolArgsPreview(name: string, raw: string): string {
