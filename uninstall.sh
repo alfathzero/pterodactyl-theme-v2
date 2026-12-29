@@ -76,6 +76,7 @@ DATA_MIGRATIONS=(
     2026_12_26_000001_create_alfa_ai_agent_tables
     2026_12_27_000001_create_alfa_ai_agent_models_table
     2026_12_27_000002_widen_alfa_ai_agent_model_column
+    2026_12_30_000001_add_run_state_to_alfa_ai_agent_conversations
 )
 
 log() { printf '\n[alfa-uninstall] %s\n' "$*"; }

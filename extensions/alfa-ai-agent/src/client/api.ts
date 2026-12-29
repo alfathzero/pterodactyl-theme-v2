@@ -66,6 +66,11 @@ export type Conversation = {
     created_at: string;
     updated_at: string;
     last_message: string | null;
+    run_status?: 'idle' | 'running' | string;
+    is_running?: boolean;
+    run_started_at?: string | null;
+    run_error?: string | null;
+    cancel_requested?: boolean;
 };
 
 export type ToolCall = {
@@ -105,6 +110,15 @@ export type SendMessageResponse = ConversationResponse & {
     error: string | null;
 };
 
+export type ProgressResponse = ConversationResponse & {
+    error: string | null;
+};
+
+export type CancelResponse = {
+    message: string;
+    conversation: Conversation;
+};
+
 function csrf(): string {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 }
@@ -118,6 +132,7 @@ export async function aaApi<T>(
         `/api/client/servers/${encodeURIComponent(serverIdentifier)}/extensions/alfa-ai-agent${path}`,
         {
             credentials: 'same-origin',
+            cache: 'no-store',
             ...options,
             headers: {
                 Accept: 'application/json',

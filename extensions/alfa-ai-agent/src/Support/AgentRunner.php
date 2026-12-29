@@ -8,6 +8,8 @@ use Throwable;
 
 final class AgentRunner
 {
+    private ?string $runToken = null;
+
     public function __construct(
         private readonly Server $server,
         private readonly int $userId
@@ -18,25 +20,33 @@ final class AgentRunner
      *
      * @return array{error:?string}
      */
-    public function run(object $config, object $conversation, string $prompt): array
-    {
+    public function run(
+        object $config,
+        object $conversation,
+        string $prompt,
+        ?string $runToken = null,
+        bool $insertUserMessage = true
+    ): array {
         $conversationId = (int) $conversation->id;
-        $now = now();
+        $this->runToken = $runToken;
 
-        DB::table(ConfigRepository::MESSAGES_TABLE)->insert([
-            'conversation_id' => $conversationId,
-            'role' => 'user',
-            'content' => $prompt,
-            'created_at' => $now,
-        ]);
-
-        if ((string) $conversation->title === 'Percakapan baru') {
-            DB::table(ConfigRepository::CONVERSATIONS_TABLE)->where('id', $conversationId)->update([
-                'title' => mb_substr(preg_replace('/\s+/', ' ', $prompt) ?? $prompt, 0, 80),
-                'updated_at' => $now,
+        if ($insertUserMessage) {
+            $now = now();
+            DB::table(ConfigRepository::MESSAGES_TABLE)->insert([
+                'conversation_id' => $conversationId,
+                'role' => 'user',
+                'content' => $prompt,
+                'created_at' => $now,
             ]);
-        } else {
-            DB::table(ConfigRepository::CONVERSATIONS_TABLE)->where('id', $conversationId)->update(['updated_at' => $now]);
+
+            if ((string) $conversation->title === 'Percakapan baru') {
+                DB::table(ConfigRepository::CONVERSATIONS_TABLE)->where('id', $conversationId)->update([
+                    'title' => mb_substr(preg_replace('/\s+/', ' ', $prompt) ?? $prompt, 0, 80),
+                    'updated_at' => $now,
+                ]);
+            } else {
+                DB::table(ConfigRepository::CONVERSATIONS_TABLE)->where('id', $conversationId)->update(['updated_at' => $now]);
+            }
         }
 
         $runtime = new AgentRuntime($this->server, $this->userId);
@@ -44,9 +54,17 @@ final class AgentRunner
         $messages = $this->buildMessages($conversationId, $config);
         $error = null;
         $finalAnswer = null;
+        $cancelled = false;
 
         try {
             for ($step = 0; $step < $settings['max_steps']; $step++) {
+                $this->heartbeat($conversationId);
+
+                if ($this->isCancelled($conversationId)) {
+                    $cancelled = true;
+                    break;
+                }
+
                 $response = $runtime->callModel($config, $messages, true);
                 $toolCalls = $response['tool_calls'];
                 $content = $response['content'];
@@ -62,6 +80,7 @@ final class AgentRunner
                     $messages[] = $assistantMessage;
 
                     foreach ($toolCalls as $call) {
+                        $this->heartbeat($conversationId);
                         $result = $runtime->runTool(
                             (string) $call['function']['name'],
                             (string) $call['function']['arguments']
@@ -90,7 +109,9 @@ final class AgentRunner
                 break;
             }
 
-            if ($finalAnswer === null) {
+            if ($cancelled) {
+                $this->storeMessage($conversationId, 'assistant', '⏹️ Dihentikan oleh pengguna.');
+            } elseif ($finalAnswer === null) {
                 $this->storeMessage(
                     $conversationId,
                     'assistant',
@@ -106,9 +127,25 @@ final class AgentRunner
             );
         }
 
-        DB::table(ConfigRepository::CONVERSATIONS_TABLE)->where('id', $conversationId)->update(['updated_at' => now()]);
+        $this->heartbeat($conversationId);
 
         return ['error' => $error];
+    }
+
+    private function heartbeat(int $conversationId): void
+    {
+        $now = now();
+        DB::table(ConfigRepository::CONVERSATIONS_TABLE)->where('id', $conversationId)->update([
+            'updated_at' => $now,
+            'run_heartbeat_at' => $now,
+        ]);
+    }
+
+    private function isCancelled(int $conversationId): bool
+    {
+        return (bool) DB::table(ConfigRepository::CONVERSATIONS_TABLE)
+            ->where('id', $conversationId)
+            ->value('cancel_requested');
     }
 
     private function storeMessage(
@@ -207,6 +244,7 @@ final class AgentRunner
             '- Semua path relatif terhadap root volume server ("/"). Path di luar volume server tidak bisa diakses.',
             '- Kamu boleh membaca/menulis file dan mengirim command console tanpa minta izin.',
             '- Sebelum mengubah file, baca dulu isinya kalau memungkinkan.',
+            '- Jangan membaca ulang file yang sama berulang kali bila isinya belum berubah; gunakan hasil tool sebelumnya.',
             '- Setelah mengubah kode, jelaskan file yang diubah dan langkah restart/reload jika perlu.',
             '- Jika butuh output error, ambil server_logs atau kirim command console yang sesuai.',
             '- Jawab ringkas dan jelas dalam bahasa Indonesia.',

@@ -8,6 +8,7 @@ import {
     Send,
     Settings,
     Sparkles,
+    Square,
     TriangleAlert,
     Wrench,
 } from 'lucide-react';
@@ -16,9 +17,11 @@ import {
     formatTime,
     type AiConfig,
     type AiMessage,
+    type CancelResponse,
     type Conversation,
     type ConversationResponse,
     type ConversationsResponse,
+    type ProgressResponse,
     type SendMessageResponse,
     type ToolCall,
 } from './api';
@@ -66,19 +69,46 @@ function toolArgsPreview(name: string, raw: string): string {
     }
 }
 
-function ToolChips({ calls }: { calls: ToolCall[] }) {
+function ToolCards({
+    calls,
+    results,
+}: {
+    calls: ToolCall[];
+    results: Record<string, AiMessage>;
+}) {
     if (!calls.length) return null;
+
     return (
-        <div className="aa-toolchips">
-            {calls.map((call) => (
-                <span key={call.id} className="aa-toolchip">
-                    <Wrench size={11} aria-hidden />
-                    {call.function.name}
-                    {toolArgsPreview(call.function.name, call.function.arguments)
-                        ? ` · ${toolArgsPreview(call.function.name, call.function.arguments)}`
-                        : ''}
-                </span>
-            ))}
+        <div className="aa-tools">
+            {calls.map((call) => {
+                const preview = toolArgsPreview(call.function.name, call.function.arguments);
+                const result = results[call.id];
+
+                if (!result) {
+                    return (
+                        <div key={call.id} className="aa-tool is-pending" role="status">
+                            <div className="aa-tool-head">
+                                <LoaderCircle size={13} className="aa-spin" aria-hidden />
+                                <span>{call.function.name}</span>
+                                {preview ? <code>{preview}</code> : null}
+                                <em>jalan...</em>
+                            </div>
+                        </div>
+                    );
+                }
+
+                return (
+                    <details key={call.id} className="aa-tool">
+                        <summary>
+                            <Wrench size={13} aria-hidden />
+                            <span>{call.function.name}</span>
+                            {preview ? <code>{preview}</code> : null}
+                            <em className="aa-tool-state">selesai</em>
+                        </summary>
+                        <pre>{result.content ?? ''}</pre>
+                    </details>
+                );
+            })}
         </div>
     );
 }
@@ -95,13 +125,33 @@ export default function AiAgentScreen() {
     const [loading, setLoading] = useState(true);
     const [loadingConversations, setLoadingConversations] = useState(true);
     const [loadingMessages, setLoadingMessages] = useState(false);
-    const [sending, setSending] = useState(false);
+    const [posting, setPosting] = useState(false);
+    const [clock, setClock] = useState(() => Date.now());
     const [error, setError] = useState<string | null>(null);
     const [input, setInput] = useState('');
     const [configOpen, setConfigOpen] = useState(false);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const scrollRef = useRef<HTMLDivElement | null>(null);
+    const messagesRef = useRef<AiMessage[]>([]);
+    const pollFailuresRef = useRef(0);
+    messagesRef.current = messages;
+
+    const upsertConversation = useCallback((conversation: Conversation) => {
+        setConversations((prev) => [
+            conversation,
+            ...prev.filter((item) => item.id !== conversation.id),
+        ]);
+    }, []);
+
+    const mergeMessages = useCallback((incoming: AiMessage[]) => {
+        if (!incoming.length) return;
+        setMessages((prev) => {
+            const map = new Map(prev.map((message) => [message.id, message]));
+            incoming.forEach((message) => map.set(message.id, message));
+            return Array.from(map.values()).sort((a, b) => a.id - b.id);
+        });
+    }, []);
 
     const loadConversations = useCallback(async () => {
         if (!identifier) return;
@@ -143,16 +193,19 @@ export default function AiAgentScreen() {
         };
     }, [identifier]);
 
+    const activeConversation = useMemo(
+        () => conversations.find((item) => item.id === activeId) ?? null,
+        [conversations, activeId]
+    );
+    const running = activeConversation?.is_running === true;
+    const sending = posting || running;
+    const cancelRequested = activeConversation?.cancel_requested === true;
+
     useEffect(() => {
         const node = scrollRef.current;
         if (!node) return;
         node.scrollTop = node.scrollHeight;
     }, [messages, sending]);
-
-    const activeConversation = useMemo(
-        () => conversations.find((item) => item.id === activeId) ?? null,
-        [conversations, activeId]
-    );
 
     const toolArgsById = useMemo(() => {
         const map: Record<string, { name: string; arguments: string }> = {};
@@ -163,6 +216,72 @@ export default function AiAgentScreen() {
         });
         return map;
     }, [messages]);
+
+    const toolResultsById = useMemo(() => {
+        const map: Record<string, AiMessage> = {};
+        messages.forEach((message) => {
+            if (message.role === 'tool' && message.tool_call_id) {
+                map[message.tool_call_id] = message;
+            }
+        });
+        return map;
+    }, [messages]);
+
+    const toolCallIds = useMemo(() => {
+        const ids = new Set<string>();
+        messages.forEach((message) => {
+            if (message.role === 'assistant') {
+                message.tool_calls?.forEach((call) => ids.add(call.id));
+            }
+        });
+        return ids;
+    }, [messages]);
+
+    useEffect(() => {
+        if (!sending) return;
+        setClock(Date.now());
+        const timer = window.setInterval(() => setClock(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+    }, [sending]);
+
+    useEffect(() => {
+        if (!identifier || activeId === null || !running) return;
+        let cancelled = false;
+        let timer: number | undefined;
+
+        const poll = async () => {
+            const lastId = messagesRef.current.reduce((max, message) => Math.max(max, message.id), 0);
+            try {
+                const res = await aaApi<ProgressResponse>(
+                    identifier,
+                    `/conversations/${activeId}/progress?after_id=${lastId}`
+                );
+                if (cancelled) return;
+                pollFailuresRef.current = 0;
+                mergeMessages(res.messages);
+                upsertConversation(res.conversation);
+                if (res.conversation.is_running) {
+                    timer = window.setTimeout(() => void poll(), 700);
+                }
+            } catch (err) {
+                if (cancelled) return;
+                pollFailuresRef.current += 1;
+                if (pollFailuresRef.current >= 5) {
+                    setError(`Koneksi progress terputus: ${(err as Error).message}`);
+                }
+                timer = window.setTimeout(
+                    () => void poll(),
+                    pollFailuresRef.current >= 5 ? 4000 : 1200
+                );
+            }
+        };
+
+        timer = window.setTimeout(() => void poll(), 250);
+        return () => {
+            cancelled = true;
+            if (timer !== undefined) window.clearTimeout(timer);
+        };
+    }, [identifier, activeId, running, mergeMessages, upsertConversation]);
 
     const toggleSidebar = () => {
         setSidebarOpen((value) => !value);
@@ -176,6 +295,7 @@ export default function AiAgentScreen() {
         setError(null);
         setConfigOpen(false);
         setSidebarOpen(false);
+        pollFailuresRef.current = 0;
     };
 
     const selectConversation = async (id: number) => {
@@ -183,14 +303,12 @@ export default function AiAgentScreen() {
         setSidebarOpen(false);
         setLoadingMessages(true);
         setError(null);
+        pollFailuresRef.current = 0;
         try {
             const res = await aaApi<ConversationResponse>(identifier, `/conversations/${id}`);
             setActiveId(id);
             setMessages(res.messages);
-            setConversations((prev) => [
-                res.conversation,
-                ...prev.filter((item) => item.id !== res.conversation.id),
-            ]);
+            upsertConversation(res.conversation);
         } catch (err) {
             setError((err as Error).message);
         } finally {
@@ -227,12 +345,13 @@ export default function AiAgentScreen() {
         }
     };
 
-    const sendMessage = async () => {
-        const prompt = input.trim();
+    const sendPrompt = async (raw: string, clearInputAfter: boolean) => {
+        const prompt = raw.trim();
         if (!prompt || sending || !identifier || !config?.configured) return;
 
-        setSending(true);
+        setPosting(true);
         setError(null);
+        pollFailuresRef.current = 0;
 
         try {
             let id = activeId;
@@ -243,10 +362,7 @@ export default function AiAgentScreen() {
                 }>(identifier, '/conversations', { method: 'POST', body: JSON.stringify({}) });
                 id = created.conversation.id;
                 setActiveId(id);
-                setConversations((prev) => [
-                    created.conversation,
-                    ...prev.filter((item) => item.id !== created.conversation.id),
-                ]);
+                upsertConversation(created.conversation);
             }
 
             const res = await aaApi<SendMessageResponse>(identifier, `/conversations/${id}/messages`, {
@@ -254,18 +370,30 @@ export default function AiAgentScreen() {
                 body: JSON.stringify({ message: prompt }),
             });
 
-            setInput('');
+            if (clearInputAfter) setInput('');
             setMessages(res.messages);
-            setConversations((prev) => [
-                res.conversation,
-                ...prev.filter((item) => item.id !== res.conversation.id),
-            ]);
+            upsertConversation(res.conversation);
             if (res.error) setError(res.error);
         } catch (err) {
             setError((err as Error).message);
             void loadConversations();
         } finally {
-            setSending(false);
+            setPosting(false);
+        }
+    };
+
+    const sendMessage = () => sendPrompt(input, true);
+
+    const cancelRun = async () => {
+        if (!identifier || activeId === null || !running) return;
+        try {
+            const res = await aaApi<CancelResponse>(identifier, `/conversations/${activeId}/cancel`, {
+                method: 'POST',
+                body: JSON.stringify({}),
+            });
+            upsertConversation(res.conversation);
+        } catch (err) {
+            setError((err as Error).message);
         }
     };
 
@@ -303,6 +431,16 @@ export default function AiAgentScreen() {
     const configured = config?.configured === true;
     const enabled = configured && config?.enabled !== false;
     const showConfig = config !== null && configOpen;
+    const startedTs = activeConversation?.run_started_at
+        ? new Date(
+              activeConversation.run_started_at.includes('T')
+                  ? activeConversation.run_started_at
+                  : activeConversation.run_started_at.replace(' ', 'T')
+          ).getTime()
+        : NaN;
+    const elapsed = sending && Number.isFinite(startedTs)
+        ? Math.max(0, Math.floor((clock - startedTs) / 1000))
+        : null;
 
     return (
         <div className="aa-shell">
@@ -429,6 +567,9 @@ export default function AiAgentScreen() {
                         ) : (
                             messages.map((message) => {
                                 if (message.role === 'tool') {
+                                    if (message.tool_call_id && toolCallIds.has(message.tool_call_id)) {
+                                        return null;
+                                    }
                                     const call = message.tool_call_id
                                         ? toolArgsById[message.tool_call_id]
                                         : undefined;
@@ -449,13 +590,17 @@ export default function AiAgentScreen() {
 
                                 if (message.role === 'assistant') {
                                     const hasText = (message.content ?? '').trim() !== '';
-                                    if (!hasText && message.tool_calls?.length) {
+                                    const toolCalls = message.tool_calls ?? [];
+                                    if (!hasText && toolCalls.length) {
                                         return (
                                             <div key={message.id} className="aa-msg is-assistant is-toolonly">
-                                                <ToolChips calls={message.tool_calls} />
+                                                <ToolCards calls={toolCalls} results={toolResultsById} />
                                             </div>
                                         );
                                     }
+                                    const hitLimit = (message.content ?? '').includes(
+                                        'batas langkah maksimum'
+                                    );
                                     return (
                                         <div key={message.id} className="aa-msg is-assistant">
                                             <span className="aa-avatar" aria-hidden>
@@ -466,12 +611,27 @@ export default function AiAgentScreen() {
                                                     <b>AI Agent</b>
                                                     <time>{formatTime(message.created_at)}</time>
                                                 </div>
-                                                {message.tool_calls?.length ? (
-                                                    <ToolChips calls={message.tool_calls} />
+                                                {toolCalls.length ? (
+                                                    <ToolCards calls={toolCalls} results={toolResultsById} />
                                                 ) : null}
                                                 <div className="aa-content">
                                                     <RichText text={message.content ?? ''} />
                                                 </div>
+                                                {hitLimit && !sending && enabled ? (
+                                                    <button
+                                                        type="button"
+                                                        className="aa-btn aa-continue"
+                                                        onClick={() =>
+                                                            void sendPrompt(
+                                                                'Lanjutkan pekerjaan sebelumnya dari langkah terakhir. Jangan ulangi membaca file yang sudah dibaca.',
+                                                                false
+                                                            )
+                                                        }
+                                                    >
+                                                        <Send size={13} aria-hidden />
+                                                        <span>Lanjutkan</span>
+                                                    </button>
+                                                ) : null}
                                             </div>
                                         </div>
                                     );
@@ -496,7 +656,11 @@ export default function AiAgentScreen() {
                         {sending ? (
                             <div className="aa-thinking" role="status">
                                 <LoaderCircle size={15} className="aa-spin" aria-hidden />
-                                <span>AI Agent sedang menganalisa dan menjalankan tools...</span>
+                                <span>
+                                    AI Agent sedang menganalisa dan menjalankan tools...
+                                    {elapsed !== null ? ` · ${elapsed} dtk` : ''}
+                                    {cancelRequested ? ' · menghentikan...' : ''}
+                                </span>
                             </div>
                         ) : null}
                     </div>
@@ -517,18 +681,34 @@ export default function AiAgentScreen() {
                             disabled={!enabled || sending}
                             aria-label="Pesan untuk AI Agent"
                         />
-                        <button
-                            type="submit"
-                            className="aa-btn is-primary aa-send"
-                            disabled={!enabled || sending || input.trim() === ''}
-                        >
-                            {sending ? (
-                                <LoaderCircle size={15} className="aa-spin" aria-hidden />
-                            ) : (
-                                <Send size={15} aria-hidden />
-                            )}
-                            <span>{sending ? 'Berjalan' : 'Kirim'}</span>
-                        </button>
+                        {running ? (
+                            <button
+                                type="button"
+                                className="aa-btn aa-send is-stop"
+                                onClick={() => void cancelRun()}
+                                disabled={cancelRequested}
+                            >
+                                {cancelRequested ? (
+                                    <LoaderCircle size={15} className="aa-spin" aria-hidden />
+                                ) : (
+                                    <Square size={13} aria-hidden />
+                                )}
+                                <span>{cancelRequested ? 'Menghentikan' : 'Stop'}</span>
+                            </button>
+                        ) : (
+                            <button
+                                type="submit"
+                                className="aa-btn is-primary aa-send"
+                                disabled={!enabled || sending || input.trim() === ''}
+                            >
+                                {posting ? (
+                                    <LoaderCircle size={15} className="aa-spin" aria-hidden />
+                                ) : (
+                                    <Send size={15} aria-hidden />
+                                )}
+                                <span>{posting ? 'Berjalan' : 'Kirim'}</span>
+                            </button>
+                        )}
                     </form>
                 </section>
             </div>

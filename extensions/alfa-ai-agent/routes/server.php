@@ -21,4 +21,6 @@ Route::post('/conversations', [ConversationController::class, 'store'])->name('c
 Route::get('/conversations/{id}', [ConversationController::class, 'show'])->whereNumber('id')->name('conversations.show');
 Route::patch('/conversations/{id}', [ConversationController::class, 'update'])->whereNumber('id')->name('conversations.update');
 Route::delete('/conversations/{id}', [ConversationController::class, 'destroy'])->whereNumber('id')->name('conversations.destroy');
+Route::get('/conversations/{id}/progress', [ConversationController::class, 'progress'])->whereNumber('id')->name('conversations.progress');
+Route::post('/conversations/{id}/cancel', [ConversationController::class, 'cancel'])->whereNumber('id')->name('conversations.cancel');
 Route::post('/conversations/{id}/messages', [ConversationController::class, 'sendMessage'])->whereNumber('id')->name('conversations.messages');

@@ -49,12 +49,24 @@ abstract class AgentController
             ->orderByDesc('id')
             ->first();
 
+        $runStatus = (string) ($row->run_status ?? 'idle');
+        $heartbeat = $row->run_heartbeat_at ?? $row->run_started_at ?? null;
+        $heartbeatTs = is_string($heartbeat) ? strtotime($heartbeat) : false;
+        $isRunning = $runStatus === 'running'
+            && $heartbeatTs !== false
+            && $heartbeatTs >= now()->getTimestamp() - ConfigRepository::staleSeconds();
+
         return [
             'id' => (int) $row->id,
             'title' => (string) $row->title,
             'created_at' => $row->created_at,
             'updated_at' => $row->updated_at,
             'last_message' => $last?->content !== null ? mb_substr((string) $last->content, 0, 120) : null,
+            'run_status' => $isRunning ? 'running' : 'idle',
+            'is_running' => $isRunning,
+            'run_started_at' => $row->run_started_at ?? null,
+            'run_error' => $row->run_error ?? null,
+            'cancel_requested' => (bool) ($row->cancel_requested ?? false),
         ];
     }
 
@@ -73,10 +85,11 @@ abstract class AgentController
         ];
     }
 
-    protected function messagesFor(int $conversationId): array
+    protected function messagesFor(int $conversationId, int $afterId = 0): array
     {
         return DB::table(ConfigRepository::MESSAGES_TABLE)
             ->where('conversation_id', $conversationId)
+            ->when($afterId > 0, fn ($query) => $query->where('id', '>', $afterId))
             ->orderBy('id')
             ->get()
             ->map(fn (object $row): array => $this->messagePayload($row))

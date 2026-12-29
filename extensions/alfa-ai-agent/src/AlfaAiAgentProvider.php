@@ -11,9 +11,9 @@ class AlfaAiAgentProvider extends ExtensionProvider
     public function register(): void
     {
         $this->registerSettings(new ExtensionSettingsDefinition($this->settings(), [
-            ExtensionSettingDefinition::make('max_steps', 'max_steps', 12, ['integer', 'min:1', 'max:30'])
+            ExtensionSettingDefinition::make('max_steps', 'max_steps', 60, ['integer', 'min:1', 'max:60'])
                 ->label('Maksimal langkah agen')
-                ->help('Batas jumlah panggilan model/tool dalam satu pesan. Default 12.')
+                ->help('Batas jumlah panggilan model/tool dalam satu pesan. Default 60.')
                 ->field('number')
                 ->normalizeUsing(fn (mixed $value): mixed => $value === null ? null : (int) $value),
             ExtensionSettingDefinition::make('max_file_bytes', 'max_file_bytes', 1048576, ['integer', 'min:1024', 'max:4194304'])

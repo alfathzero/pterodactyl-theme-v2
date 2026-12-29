@@ -22,12 +22,17 @@ final class ConfigRepository
         $settings = Extensions::settings('alfa-ai-agent');
 
         return [
-            'max_steps' => self::clampInt($settings->get('max_steps'), 12, 1, 30),
+            'max_steps' => self::clampInt($settings->get('max_steps'), 60, 1, 60),
             'max_file_bytes' => self::clampInt($settings->get('max_file_bytes'), 1048576, 1024, 4194304),
             'request_timeout' => self::clampInt($settings->get('request_timeout'), 120, 15, 300),
             'max_models' => self::clampInt($settings->get('max_models'), 300, 1, 1000),
             'max_test_models' => self::clampInt($settings->get('max_test_models'), 20, 1, 100),
         ];
+    }
+
+    public static function staleSeconds(): int
+    {
+        return max(600, self::settings()['request_timeout'] * 2 + 120);
     }
 
     public static function find(Server $server): ?object

@@ -2,12 +2,14 @@
 
 namespace AlfaAiAgent\Http\Controllers;
 
-use AlfaAiAgent\Support\AgentRunner;
+use AlfaAiAgent\Jobs\RunAgentJob;
 use AlfaAiAgent\Support\ConfigRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Pterodactyl\Models\Server;
+use Throwable;
 
 class ConversationController extends AgentController
 {
@@ -116,13 +118,148 @@ class ConversationController extends AgentController
             return new JsonResponse(['message' => 'AI Agent sedang dinonaktifkan untuk server ini.'], 422);
         }
 
-        $runner = new AgentRunner($server, $userId);
-        $outcome = $runner->run($config, $conversation, $prompt);
+        $token = (string) Str::uuid();
+        $stale = ConfigRepository::staleSeconds();
+        $claimed = DB::transaction(function () use ($conversation, $userId, $prompt, $token, $stale): bool {
+            $now = now();
+            $affected = DB::table(ConfigRepository::CONVERSATIONS_TABLE)
+                ->where('id', $conversation->id)
+                ->where(function ($query) use ($now, $stale): void {
+                    $query->where('run_status', '!=', 'running')
+                        ->orWhereNull('run_heartbeat_at')
+                        ->orWhere('run_heartbeat_at', '<', $now->copy()->subSeconds($stale));
+                })
+                ->update([
+                    'run_status' => 'running',
+                    'run_token' => $token,
+                    'run_started_at' => $now,
+                    'run_heartbeat_at' => $now,
+                    'cancel_requested' => false,
+                    'run_error' => null,
+                    'updated_at' => $now,
+                ]);
+
+            if ($affected === 0) {
+                return false;
+            }
+
+            DB::table(ConfigRepository::MESSAGES_TABLE)->insert([
+                'conversation_id' => $conversation->id,
+                'role' => 'user',
+                'content' => $prompt,
+                'created_at' => $now,
+            ]);
+
+            if ((string) $conversation->title === 'Percakapan baru') {
+                DB::table(ConfigRepository::CONVERSATIONS_TABLE)->where('id', $conversation->id)->update([
+                    'title' => mb_substr(preg_replace('/\s+/', ' ', $prompt) ?? $prompt, 0, 80),
+                    'updated_at' => $now,
+                ]);
+            }
+
+            return true;
+        });
+
+        if (! $claimed) {
+            return new JsonResponse([
+                'message' => 'AI Agent masih berjalan di percakapan ini. Tunggu selesai atau klik Stop dulu.',
+            ], 409);
+        }
+
+        $conversationRow = $this->findConversation($server, $userId, $id);
+        $conversationPayload = $this->conversationPayload($conversationRow);
+        $messages = $this->messagesFor((int) $conversationRow->id);
+
+        try {
+            RunAgentJob::dispatch((int) $server->id, $userId, (int) $conversationRow->id, $token);
+        } catch (Throwable $e) {
+            $this->finalizeRun((int) $conversationRow->id, $token, 'Gagal memulai worker AI Agent: '.$e->getMessage());
+
+            return new JsonResponse([
+                'message' => 'Gagal memulai AI Agent: '.mb_substr($e->getMessage(), 0, 240),
+            ], 500);
+        }
 
         return new JsonResponse([
-            'conversation' => $this->conversationPayload($this->findConversation($server, $userId, $id)),
-            'messages' => $this->messagesFor((int) $conversation->id),
-            'error' => $outcome['error'],
+            'conversation' => $conversationPayload,
+            'messages' => $messages,
+            'error' => null,
+        ], 202);
+    }
+
+    public function progress(Request $request, Server $server, int $id): JsonResponse
+    {
+        $userId = $this->guard($request, $server);
+        $conversation = $this->findConversation($server, $userId, $id);
+        $this->finalizeStale($conversation);
+        $conversation = $this->findConversation($server, $userId, $id);
+        $afterId = max(0, (int) $request->query('after_id', 0));
+
+        return new JsonResponse([
+            'conversation' => $this->conversationPayload($conversation),
+            'messages' => $this->messagesFor((int) $conversation->id, $afterId),
+            'error' => $conversation->run_error,
         ]);
+    }
+
+    public function cancel(Request $request, Server $server, int $id): JsonResponse
+    {
+        $userId = $this->guard($request, $server);
+        $conversation = $this->findConversation($server, $userId, $id);
+        $this->finalizeStale($conversation);
+        $conversation = $this->findConversation($server, $userId, $id);
+
+        if ((string) ($conversation->run_status ?? 'idle') === 'running') {
+            DB::table(ConfigRepository::CONVERSATIONS_TABLE)
+                ->where('id', $conversation->id)
+                ->where('run_status', 'running')
+                ->update(['cancel_requested' => true, 'updated_at' => now()]);
+            $conversation = $this->findConversation($server, $userId, $id);
+        }
+
+        return new JsonResponse([
+            'message' => 'Permintaan berhenti dikirim.',
+            'conversation' => $this->conversationPayload($conversation),
+        ]);
+    }
+
+    private function finalizeStale(object $conversation): void
+    {
+        if ((string) ($conversation->run_status ?? 'idle') !== 'running') {
+            return;
+        }
+
+        $heartbeat = $conversation->run_heartbeat_at ?? $conversation->run_started_at ?? null;
+        $heartbeatTs = is_string($heartbeat) ? strtotime($heartbeat) : false;
+        if ($heartbeatTs !== false && $heartbeatTs >= now()->getTimestamp() - ConfigRepository::staleSeconds()) {
+            return;
+        }
+
+        $this->finalizeRun((int) $conversation->id, (string) ($conversation->run_token ?? ''), 'Proses terhenti karena worker tidak merespons.');
+    }
+
+    private function finalizeRun(int $conversationId, string $token, string $error): void
+    {
+        $updated = DB::table(ConfigRepository::CONVERSATIONS_TABLE)
+            ->where('id', $conversationId)
+            ->where('run_status', 'running')
+            ->where('run_token', $token)
+            ->update([
+                'run_status' => 'idle',
+                'run_token' => null,
+                'run_error' => mb_substr($error, 0, 400),
+                'cancel_requested' => false,
+                'run_heartbeat_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+        if ($updated > 0) {
+            DB::table(ConfigRepository::MESSAGES_TABLE)->insert([
+                'conversation_id' => $conversationId,
+                'role' => 'assistant',
+                'content' => '⚠️ '.mb_substr($error, 0, 400),
+                'created_at' => now(),
+            ]);
+        }
     }
 }
