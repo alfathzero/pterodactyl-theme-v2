@@ -2,23 +2,23 @@ import { useEffect, useRef } from 'react';
 import type { ViewProps } from '@pterodactyl/sdk/theme';
 
 interface Star {
-    x: number;
-    y: number;
-    z: number;
-    r: number; // base radius (px, sebelum proyeksi)
-    baseA: number; // alpha dasar
-    bright: boolean; // titik terang ~cyan/putih
-    tw: number; // kecepatan twinkle
-    ph: number; // fase twinkle
+    x: number; // posisi piringan (layar x)
+    y: number; // posisi piringan (layar y)
+    z: number; // tebal/depth piringan
+    r: number; // radius dasar
+    a: number; // alpha dasar
+    bright: boolean;
+    tw: number;
+    ph: number;
 }
 
 interface Flake {
     x: number;
     y: number;
-    s: number; // ukuran keping
-    a: number; // alpha
-    rot: number; // rotasi awal
-    phase: number; // fase ayunan
+    s: number;
+    a: number;
+    rot: number;
+    phase: number;
 }
 
 interface Dust {
@@ -38,40 +38,53 @@ function gauss(): number {
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-function buildStars(span: number): Star[] {
+const ARMS = 2;
+const ARM_WRAP = 4.6; // puntiran lengan spiral
+const TILT = 0.34; // kemiringan piringan (rad) — kecil biar tetap bulat
+
+function buildStars(discR: number): Star[] {
     const stars: Star[] = [];
-    const coreR = span * 0.5;
-    const armR = span * 1.05;
-    for (let i = 0; i < 2300; i += 1) {
+    const total = 2300;
+    for (let i = 0; i < total; i += 1) {
         let x: number;
         let y: number;
         let z: number;
-        if (i < 2300 * 0.78) {
-            // Inti padat: gugus gaussian 3D
-            const r = Math.abs(gauss()) * coreR;
+        let isBulge = false;
+        if (i < total * 0.3) {
+            // Bulge inti: gumpalan gaussian 3D di pusat
+            isBulge = true;
+            const r = Math.abs(gauss()) * discR * 0.27;
             const th = Math.random() * Math.PI * 2;
             const ph = Math.acos(2 * Math.random() - 1);
             x = r * Math.sin(ph) * Math.cos(th);
-            y = r * Math.sin(ph) * Math.sin(th) * 0.82;
-            z = r * Math.cos(ph);
+            y = r * Math.sin(ph) * Math.sin(th);
+            z = r * Math.cos(ph) * 0.62;
+        } else if (i < total * 0.82) {
+            // Lengan spiral: melingkar keluar dari inti
+            const rr = Math.pow(Math.random(), 0.72) * discR;
+            const base = Math.floor(Math.random() * ARMS) * Math.PI;
+            const theta = base + ARM_WRAP * (rr / discR) + gauss() * 0.2;
+            const rad = Math.max(0, rr + gauss() * discR * 0.04);
+            x = rad * Math.cos(theta);
+            y = rad * Math.sin(theta);
+            z = gauss() * discR * 0.045;
         } else {
-            // Lengan spiral (wisps) memancar dari inti
-            const arm = Math.floor(Math.random() * 3);
-            const rr = (0.18 + Math.abs(gauss()) * 0.82) * armR;
-            const ang = arm * ((Math.PI * 2) / 3) + rr * 0.009 + (Math.random() - 0.5) * 0.55;
-            x = rr * Math.cos(ang);
-            y = (Math.random() - 0.5) * span * 0.13;
-            z = rr * Math.sin(ang) * 0.72 + (Math.random() - 0.5) * span * 0.18;
+            // Bintang piringan tersebar
+            const rr = Math.sqrt(Math.random()) * discR * 1.02;
+            const th = Math.random() * Math.PI * 2;
+            x = rr * Math.cos(th);
+            y = rr * Math.sin(th);
+            z = gauss() * discR * 0.05;
         }
-        const depthF = (z + coreR) / (coreR * 2);
-        const near = Math.max(0, Math.min(1, depthF));
+        const dist = Math.sqrt(x * x + y * y) / discR;
+        const coreBoost = Math.max(0, 1 - dist * 2.2);
         stars.push({
             x,
             y,
             z,
-            r: 0.9 + Math.random() * (1.0 + (1 - near) * 3),
-            baseA: 0.55 + near * 0.8,
-            bright: Math.random() < 0.25,
+            r: isBulge ? 0.7 + Math.random() * 1.9 : 0.6 + Math.random() * 1.7,
+            a: (isBulge ? 0.62 : 0.42) + coreBoost * 0.35 + Math.random() * 0.25,
+            bright: isBulge ? Math.random() < 0.35 : Math.random() < 0.18,
             tw: 0.5 + Math.random() * 1.8,
             ph: Math.random() * Math.PI * 2,
         });
@@ -130,15 +143,16 @@ function GalaxyCanvas() {
 
         const buildAll = () => {
             const span = Math.min(width, height);
-            stars = buildStars(span);
+            const discR = span * 0.36;
+            stars = buildStars(discR);
             flakes = buildFlakes(width, height);
             dust = buildDust(width, height);
             const cx = width / 2;
-            const cy = height * 0.3;
-            const glowR = span * 0.66;
-            glow = ctx.createRadialGradient(cx, cy, glowR * 0.08, cx, cy, glowR);
-            glow.addColorStop(0, 'rgba(99,102,241,0.30)');
-            glow.addColorStop(0.45, 'rgba(99,102,241,0.15)');
+            const cy = height * 0.37;
+            const glowR = discR * 1.15;
+            glow = ctx.createRadialGradient(cx, cy, glowR * 0.06, cx, cy, glowR);
+            glow.addColorStop(0, 'rgba(99,102,241,0.34)');
+            glow.addColorStop(0.5, 'rgba(99,102,241,0.16)');
             glow.addColorStop(1, 'rgba(99,102,241,0)');
         };
 
@@ -153,7 +167,16 @@ function GalaxyCanvas() {
             buildAll();
         };
 
-        const drawStar = (sx: number, sy: number, radius: number, alpha: number, bright: boolean, t: number, tw: number, ph: number) => {
+        const drawStar = (
+            sx: number,
+            sy: number,
+            radius: number,
+            alpha: number,
+            bright: boolean,
+            t: number,
+            tw: number,
+            ph: number
+        ) => {
             const twinkle = 0.55 + 0.45 * Math.sin(t * 0.001 * tw + ph);
             ctx.globalAlpha = Math.max(0, Math.min(1, alpha * twinkle));
             ctx.fillStyle = bright ? 'rgba(224,242,254,1)' : 'rgba(147,197,253,1)';
@@ -195,14 +218,16 @@ function GalaxyCanvas() {
             ctx.clearRect(0, 0, width, height);
             ctx.globalAlpha = 1;
 
-            const cx = width / 2;
-            const cy = height * 0.3;
             const span = Math.min(width, height);
-            const cos = Math.cos(rotation);
-            const sin = Math.sin(rotation);
+            const cx = width / 2;
+            const cy = height * 0.37;
+            const discR = span * 0.36;
+            const cosR = Math.cos(rotation);
+            const sinR = Math.sin(rotation);
+            const cosT = Math.cos(TILT);
+            const sinT = Math.sin(TILT);
             const elapsed = reduced ? 0 : t;
 
-            // Glow nebula halus di belakang gugus (gradient di-cache pas resize).
             if (glow) {
                 ctx.globalAlpha = 1;
                 ctx.fillStyle = glow;
@@ -218,15 +243,18 @@ function GalaxyCanvas() {
             }
 
             for (const s of stars) {
-                const x1 = s.x * cos - s.z * sin;
-                const z1 = s.x * sin + s.z * cos;
-                const p = 1 / (2.4 - (z1 / span) * 1.5);
-                const sx = cx + x1 * p;
-                const sy = cy + s.y * p;
+                // putar piringan di bidangnya, lalu miringkan tipis buat kesan 3D
+                const xr = s.x * cosR - s.y * sinR;
+                const yr = s.x * sinR + s.y * cosR;
+                const yT = yr * cosT - s.z * sinT;
+                const zT = yr * sinT + s.z * cosT;
+                const persp = 2.6 / (2.6 - (zT / span) * 0.85);
+                const sx = cx + xr * persp;
+                const sy = cy + yT * persp;
                 if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) continue;
-                const depth = z1 / span; // -1.05..1.05
-                const alpha = s.baseA * (0.85 + ((depth + 0.6) / 1.2) * 0.3);
-                const radius = Math.min(s.r * p * (width / 950), 5);
+                const depth = Math.max(0, Math.min(1, (zT / discR + 1) / 2));
+                const alpha = s.a * (0.7 + depth * 0.55);
+                const radius = Math.min(s.r * persp * (width / 950), 4.8);
                 drawStar(sx, sy, radius, alpha, s.bright, elapsed, s.tw, s.ph);
             }
 
@@ -234,7 +262,7 @@ function GalaxyCanvas() {
                 drawFlake(f, elapsed);
             }
 
-            if (!reduced) rotation += 0.0009;
+            if (!reduced) rotation += 0.0007;
             frame = requestAnimationFrame((now) => draw(now));
         };
 
