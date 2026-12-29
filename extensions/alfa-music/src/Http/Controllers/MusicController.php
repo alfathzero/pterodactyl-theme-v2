@@ -69,26 +69,40 @@ class MusicController
         $enabled = $settings->get('login_music_enabled', null);
         $enabled = $enabled === null ? true : (bool) $enabled;
 
-        $url = trim((string) $settings->get('login_track_url', ''));
-        if ($url === '' || ! preg_match('#^https?://#i', $url)) {
-            $url = self::DEFAULT_LOGIN_TRACK;
-        }
-
         $title = trim((string) $settings->get('login_track_title', ''));
-        if ($title === '') {
-            $title = 'Lagu Login';
-        }
-
         $art = trim((string) $settings->get('login_track_art', ''));
         if ($art !== '' && ! preg_match('#^https?://#i', $art)) {
             $art = '';
         }
 
+        $file = (new AdminMusicController())->index()->getData(true)['track'] ?? null;
+        if (is_array($file)) {
+            return new JsonResponse([
+                'enabled' => (bool) $enabled,
+                'url' => $file['url'],
+                'title' => $title !== '' ? $title : 'Lagu Login',
+                'art' => $art === '' ? null : $art,
+                'source' => 'file',
+            ]);
+        }
+
+        $url = trim((string) $settings->get('login_track_url', ''));
+        if ($url !== '' && preg_match('#^https?://#i', $url)) {
+            return new JsonResponse([
+                'enabled' => (bool) $enabled,
+                'url' => $url,
+                'title' => $title !== '' ? $title : 'Lagu Login',
+                'art' => $art === '' ? null : $art,
+                'source' => 'link',
+            ]);
+        }
+
         return new JsonResponse([
-            'enabled' => (bool) $enabled,
-            'url' => $url,
-            'title' => $title,
+            'enabled' => false,
+            'url' => null,
+            'title' => $title !== '' ? $title : 'Lagu Login',
             'art' => $art === '' ? null : $art,
+            'source' => null,
         ]);
     }
 

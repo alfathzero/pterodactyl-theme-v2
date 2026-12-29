@@ -20,6 +20,16 @@
                 "id": "music",
                 "area": "account",
                 "path": "music"
+            },
+            {
+                "id": "login-music",
+                "area": "admin",
+                "path": "login-music",
+                "nav": {
+                    "label": "Lagu Login",
+                    "icon": "disc",
+                    "order": 61
+                }
             }
         ]
     }

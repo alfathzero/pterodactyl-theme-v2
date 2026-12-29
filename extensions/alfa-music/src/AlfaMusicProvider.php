@@ -5,6 +5,7 @@ namespace AlfaMusic;
 use Pterodactyl\Extensions\ExtensionProvider;
 use Pterodactyl\Services\Extensions\ExtensionSettingDefinition;
 use Pterodactyl\Services\Extensions\ExtensionSettingsDefinition;
+use AlfaMusic\Console\Commands\LoginTrackCommand;
 use AlfaMusic\Http\Controllers\MusicController;
 
 class AlfaMusicProvider extends ExtensionProvider
@@ -65,6 +66,7 @@ class AlfaMusicProvider extends ExtensionProvider
     public function boot(): void
     {
         $this->registerApiRoutes();
+        $this->registerCommands([LoginTrackCommand::class]);
         $this->registerAuthenticatedWebRoutes($this->extensionPath('routes', 'web.php'));
         $this->registerWebRoutes($this->extensionPath('routes', 'web-public.php'));
     }

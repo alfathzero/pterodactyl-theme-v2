@@ -30,6 +30,7 @@
 .alfa-m-list { display: grid; gap: 8px; }
 .alfa-m-empty, .alfa-m-error { font-size: 12px; opacity: .65; padding: 16px 4px; }
 .alfa-m-error { color: #fca5a5; }
+.alfa-m-notice { font-size: 12px; color: #86efac; padding: 6px 4px; }
 .alfa-m-row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.045); }
 :root:not(.dark) .alfa-m-row { border-color: rgba(28,32,51,.1); background: rgba(28,32,51,.035); }
 .alfa-m-row.is-playing { border-color: rgba(34,211,238,.45); background: rgba(34,211,238,.1); }
