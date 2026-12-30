@@ -50,9 +50,11 @@ class WidgetsController
             ];
         });
 
-        $totalServers = Server::query()->count();
-        $suspended = Server::query()->where('status', 'suspended')->count();
-        $installing = Server::query()->where('status', 'installing')->count();
+        // Statistik global selalu dihitung dari seluruh server (tanpa scope privasi admin),
+        // sedangkan daftar "Server Saya" tetap hanya server milik user yang login.
+        $totalServers = DB::table('servers')->count();
+        $suspended = DB::table('servers')->where('status', 'suspended')->count();
+        $installing = DB::table('servers')->where('status', 'installing')->count();
 
         $online = $hasLive
             ? min($totalServers, (int) $liveStats->sum('online'))
@@ -60,12 +62,16 @@ class WidgetsController
         $offline = max(0, $totalServers - $online);
         $nodes = DB::table('nodes')->count();
 
+        $quotaRow = DB::table('servers')->selectRaw(
+            'COUNT(*) as servers, COALESCE(SUM(memory), 0) as memory, COALESCE(SUM(disk), 0) as disk, COALESCE(SUM(cpu), 0) as cpu, COALESCE(SUM(swap), 0) as swap'
+        )->first();
+
         $quota = [
-            'servers' => $servers->count(),
-            'memory' => (int) $servers->sum('memory'),
-            'disk' => (int) $servers->sum('disk'),
-            'cpu' => (int) $servers->sum('cpu'),
-            'swap' => (int) $servers->sum('swap'),
+            'servers' => (int) ($quotaRow->servers ?? 0),
+            'memory' => (int) ($quotaRow->memory ?? 0),
+            'disk' => (int) ($quotaRow->disk ?? 0),
+            'cpu' => (int) ($quotaRow->cpu ?? 0),
+            'swap' => (int) ($quotaRow->swap ?? 0),
         ];
 
         return new JsonResponse([
