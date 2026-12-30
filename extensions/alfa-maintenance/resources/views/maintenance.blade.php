@@ -258,6 +258,16 @@
             color: #eef1ff;
         }
         .alfa-mt-music.is-playing { box-shadow: 0 14px 40px rgba(34, 211, 238, 0.35); }
+        .alfa-mt-media {
+            position: fixed;
+            right: 0;
+            bottom: 0;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+            z-index: -1;
+        }
         .alfa-mt-disc {
             position: relative;
             flex: 0 0 54px;
@@ -302,14 +312,6 @@
             transform: translate(-50%, -50%);
             box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
         }
-        .alfa-mt-music.is-blocked .alfa-mt-disc::after {
-            content: "";
-            position: absolute;
-            inset: -5px;
-            border-radius: 50%;
-            border: 2px solid rgba(34, 211, 238, 0.65);
-            animation: alfaMtPulse 1.6s ease-out infinite;
-        }
         .alfa-mt-side { display: grid; gap: 3px; min-width: 0; }
         .alfa-mt-title {
             font-size: 12px;
@@ -320,7 +322,6 @@
             max-width: 160px;
         }
         .alfa-mt-line { display: flex; align-items: center; gap: 8px; }
-        .alfa-mt-hint { font-size: 10px; color: #67e8f9; white-space: nowrap; }
         .alfa-mt-eq { display: flex; align-items: flex-end; gap: 3px; height: 14px; }
         .alfa-mt-eq i {
             width: 3px;
@@ -446,7 +447,6 @@
         @media (prefers-reduced-motion: reduce) {
             .alfa-mt-vinyl,
             .alfa-mt-eq i,
-            .alfa-mt-music.is-blocked .alfa-mt-disc::after,
             .alfa-mt-badge i::after,
             .alfa-mt-bar > span::after,
             .alfa-mt-modal {
@@ -516,7 +516,6 @@
             <b class="alfa-mt-title" id="alfaMtTitle">Lagu</b>
             <div class="alfa-mt-line">
                 <div class="alfa-mt-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-                <span class="alfa-mt-hint" id="alfaMtHint"></span>
             </div>
         </div>
     </div>
@@ -544,7 +543,7 @@
         </div>
     </div>
 
-    <audio id="alfaMtAudio" loop preload="auto" playsinline></audio>
+    <video id="alfaMtAudio" class="alfa-mt-media" loop muted autoplay playsinline preload="auto" aria-hidden="true"></video>
 
     <script>
     (function () {
@@ -584,73 +583,83 @@
             var disc = document.getElementById('alfaMtDisc');
             var vinyl = document.getElementById('alfaMtVinyl');
             var titleEl = document.getElementById('alfaMtTitle');
-            var hintEl = document.getElementById('alfaMtHint');
             if (!wrap || !audio || !disc) return;
 
-            var blocked = false;
             var unlocked = false;
-            var loaded = false;
+            var starting = false;
+            var pausedByUser = false;
+            var canUnmute = true;
+            var lastUnlock = 0;
+            var retryTimer = 0;
+            var tries = 0;
 
             function setPlaying(playing) {
                 wrap.classList.toggle('is-playing', !!playing);
+                disc.setAttribute('aria-label', playing ? 'Jeda lagu' : 'Putar lagu');
             }
-            function setBlocked(value) {
-                blocked = !!value;
-                wrap.classList.toggle('is-blocked', blocked);
-                if (hintEl) {
-                    hintEl.textContent = blocked ? (wrap.classList.contains('is-playing') ? 'Ketuk aktifkan suara' : 'Ketuk untuk putar') : '';
-                }
-                if (disc) {
-                    disc.setAttribute('aria-label', wrap.classList.contains('is-playing') ? 'Jeda lagu' : 'Putar lagu');
+            function stopRetry() {
+                if (retryTimer) {
+                    clearInterval(retryTimer);
+                    retryTimer = 0;
                 }
             }
-            function tryPlay() {
-                audio.muted = false;
-                return audio.play().then(function () {
-                    setBlocked(false);
+            // Autoplay senyap selalu diizinkan browser. Lagu & vinyl langsung jalan,
+            // lalu suara dicoba dinyalakan; kalau browser minta interaksi,
+            // suara kebuka otomatis di sentuhan/scroll pertama.
+            function startMuted() {
+                if (starting || pausedByUser || !audio.getAttribute('src') || !audio.paused) return;
+                starting = true;
+                audio.muted = true;
+                audio.play().then(function () {
+                    starting = false;
+                    tries = 0;
                     setPlaying(true);
+                    if (unlocked) {
+                        audio.muted = false;
+                        return;
+                    }
+                    if (!canUnmute) return;
+                    window.setTimeout(function () {
+                        if (canUnmute && !unlocked && !pausedByUser && !audio.paused) {
+                            audio.muted = false;
+                        }
+                    }, 180);
                 }).catch(function () {
-                    setBlocked(true);
+                    starting = false;
                     setPlaying(false);
-                    audio.muted = true;
-                    return audio.play().then(function () {
-                        setPlaying(true);
-                    }).catch(function () {
-                        setPlaying(false);
-                    });
                 });
             }
-
             function unlock() {
                 if (unlocked) return;
                 unlocked = true;
+                canUnmute = true;
+                lastUnlock = Date.now();
+                pausedByUser = false;
                 audio.muted = false;
-                setBlocked(false);
                 if (audio.paused) {
-                    audio.play().then(function () { setPlaying(true); }).catch(function () {
-                        setPlaying(false);
-                        setBlocked(true);
-                    });
+                    starting = false;
+                    audio.play().then(function () { setPlaying(true); }).catch(function () { setPlaying(false); });
                 }
             }
 
-            var events = ['pointerdown', 'touchstart', 'click', 'keydown'];
-            events.forEach(function (name) {
-                window.addEventListener(name, unlock, { once: true, capture: true });
+            ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown', 'wheel', 'scroll'].forEach(function (name) {
+                window.addEventListener(name, unlock, { once: true, capture: true, passive: true });
             });
 
             disc.addEventListener('click', function () {
-                if (audio.muted && !audio.paused) {
-                    audio.muted = false;
-                    setBlocked(false);
-                    return;
-                }
+                if (Date.now() - lastUnlock < 450) return;
                 if (!audio.paused) {
+                    pausedByUser = true;
                     audio.pause();
                     setPlaying(false);
                 } else {
-                    setBlocked(false);
-                    tryPlay();
+                    pausedByUser = false;
+                    unlocked = true;
+                    canUnmute = true;
+                    lastUnlock = Date.now();
+                    audio.muted = false;
+                    starting = false;
+                    startMuted();
                 }
             });
 
@@ -658,13 +667,19 @@
                 setPlaying(true);
             });
             audio.addEventListener('pause', function () {
-                if (!audio.muted) setBlocked(false);
+                // Browser nolak unmute tanpa interaksi -> lanjut muter senyap, jangan berhenti.
+                if (!pausedByUser && !unlocked && canUnmute && audio.muted === false && !audio.ended && audio.currentTime > 0) {
+                    canUnmute = false;
+                    audio.muted = true;
+                    starting = false;
+                    startMuted();
+                    return;
+                }
                 setPlaying(false);
             });
-            audio.addEventListener('loadeddata', function () {
-                loaded = true;
-                tryPlay();
-            });
+            audio.addEventListener('loadedmetadata', startMuted);
+            audio.addEventListener('canplay', startMuted);
+            audio.addEventListener('loadeddata', startMuted);
 
             fetch('/extensions/alfa-music/login-track', {
                 credentials: 'same-origin',
@@ -685,10 +700,21 @@
                 }
                 wrap.hidden = false;
                 audio.src = data.url;
-                if (!loaded && audio.readyState >= 2) {
-                    loaded = true;
-                    tryPlay();
-                }
+                startMuted();
+                // Coba ulang kalau browser belum mengizinkan autoplay sama sekali.
+                retryTimer = setInterval(function () {
+                    tries += 1;
+                    if (tries > 15) { stopRetry(); return; }
+                    if (pausedByUser || !audio.paused) return;
+                    starting = false;
+                    startMuted();
+                }, 1000);
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden && audio.paused && !pausedByUser) {
+                        starting = false;
+                        startMuted();
+                    }
+                });
             }).catch(function () {});
         })();
 
