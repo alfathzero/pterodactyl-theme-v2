@@ -60,6 +60,7 @@ EXTENSIONS=(
     alfa-leaderboard
     alfa-music
     alfa-ai-agent
+    alfa-maintenance
     alfa-theme
 )
 UI_EXTENSIONS=(
@@ -68,6 +69,7 @@ UI_EXTENSIONS=(
     alfa-leaderboard
     alfa-music
     alfa-ai-agent
+    alfa-maintenance
 )
 
 # Deteksi otomatis folder extension di source (extension.json), plus package.json untuk UI.

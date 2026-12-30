@@ -1,0 +1,37 @@
+{
+    "$schema": "./node_modules/@pterodactyl/sdk/manifest.schema.json",
+    "id": "alfa-maintenance",
+    "name": "Alfa Maintenance",
+    "version": "1.0.0",
+    "requires": {
+        "panel": "^2.0.0-dev",
+        "sdk": ">=2.0.0 <3.0",
+        "php": "^8.3"
+    },
+    "description": "Mode pemeliharaan panel dengan halaman maintenance bergaya galaksi, lagu otomatis, bypass admin, whitelist IP, dan kontrol CLI",
+    "author": "Alfa",
+    "provider": "AlfaMaintenance\\AlfaMaintenanceProvider",
+    "autoload": {
+        "AlfaMaintenance\\": "src/"
+    },
+    "routes": {
+        "root": ["maintenance"]
+    },
+    "ui": {
+        "entry": "dist/client.js",
+        "mode": "native",
+        "prefix": "amt",
+        "screens": [
+            {
+                "id": "maintenance",
+                "area": "admin",
+                "path": "maintenance",
+                "nav": {
+                    "label": "Maintenance",
+                    "icon": "construction",
+                    "order": 62
+                }
+            }
+        ]
+    }
+}

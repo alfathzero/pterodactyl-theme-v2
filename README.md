@@ -14,6 +14,7 @@ Port `pterodactyl-theme v1.1.15` ke extension/theme system Pterodactyl 2.0. Semu
 | `alfa-ai-agent` | extension | AI Agent per server di menu **AI Agent** (`/server/<id>/ai`): pemilik server mengatur endpoint OpenAI-compatible + API key + model + custom instruction sendiri; agent bisa baca/tulis file, baca log, kirim command console, dan cek status server tanpa approval; riwayat percakapan per server/owner; API key terenkripsi dan tidak pernah dikirim ke browser |
 | `alfa-admin-guard` | extension | Kunci area admin sensitif (nodes, locations, databases, mounts, eggs, settings, extensions, themes, widgets) khusus Admin Utama; admin lain dapat 503 + teks "Maaf area sensitif di larang di akses"; guard akun admin (hanya Admin Utama yang boleh membuat/mengubah/menghapus akun admin); blokir Application API `nodes`/`locations`/`eggs` untuk admin lain; setting ID Admin Utama + log penolakan |
 | `alfa-server-privacy` | extension | Mode privasi server: admin non-utama hanya bisa melihat/mengelola server miliknya sendiri (UI, Admin API, Application API/ptla, Client API, widget dashboard); privasi API key `ptla` (admin non-utama hanya lihat/kelola key miliknya, Admin Utama lihat semua); setting log pembatasan |
+| `alfa-maintenance` | extension | Maintenance mode panel: halaman `/maintenance` bergaya galaksi + lagu login otomatis, kunci semua halaman/API (kecuali Wings), admin bypass + IP whitelist, login admin tersembunyi di halaman maintenance, halaman admin `/panel/maintenance` + preview, command `alfa-maintenance:mode` |
 
 ## Pengaturan Extension
 
@@ -28,8 +29,26 @@ Semua extension di atas punya schema settings yang tampil di modal **Settings** 
 | `alfa-ai-agent` | `max_steps` 60 (1–60), `max_file_bytes` 1048576 (1024–4194304), `request_timeout` 120 (15–300), `max_models` 300 (1–1000), `max_test_models` 20 (1–100) |
 | `alfa-admin-guard` | `main_admin_id` dari `PANEL_MAIN_ADMIN_ID` (wajib user ada, min 1), `log_denied` off, `log_channel` `single`/`daily` (default `single`) |
 | `alfa-server-privacy` | `log_denied` off, `log_channel` `single`/`daily` (default `single`) |
+| `alfa-maintenance` | `enabled` off, `title` `Maintenance`, `message`, `badge` `PEMELIHARAAN`, `brand` kosong (default nama panel), `progress` 60 (0–100, kosong = sembunyi), `eta` kosong, `admin_ids` kosong (Admin Utama otomatis ikut), `allow_ips` kosong (mendukung wildcard `*` dan CIDR) |
 
 Field frontend (`poll_seconds`, `max_message_length`, `vps_refresh_seconds`, `default_metric`, `default_limit`, `refresh_seconds`, `max_tracks`, `max_total_mb`, `max_upload_mb`, `allowed_formats`) dikirim ke bundle lewat `ctx.config`; nilai default sama dengan perilaku sebelumnya.
+
+## Maintenance Mode
+
+Aktifkan lewat halaman admin **Maintenance** (`/panel/maintenance`, hanya Admin Utama/admin bypass) atau CLI:
+
+```bash
+php artisan alfa-maintenance:mode on
+php artisan alfa-maintenance:mode off
+php artisan alfa-maintenance:mode status
+# ubah info sekaligus, contoh:
+php artisan alfa-maintenance:mode on --title="Sedang Dirawat" --message="Kembali sebentar lagi." --progress=42 --eta="15 menit"
+```
+
+- Saat aktif, semua halaman web (termasuk `/auth/login` dan `/panel`) + API panel dikunci dengan halaman maintenance 503. `/api/remote` (Wings) tidak pernah diblok, jadi server tetap online.
+- Halaman maintenance memutar lagu login dari `alfa-music` secara otomatis (autoplay + fallback `Ketuk untuk putar` di HP) dengan disk vinyl dan efek galaksi yang menghormati `prefers-reduced-motion`.
+- Admin bypass (Admin Utama + `admin_ids`) dan IP whitelist (`allow_ips`) tetap punya akses penuh web + API. Tombol **Admin** di halaman maintenance membuka login admin tersembunyi; hanya akun admin bypass yang diterima.
+- Halaman `/extensions/alfa-maintenance/maintenance` bisa dipakai untuk preview; endpoint lagu login `alfa-music` tetap terbuka agar pemutar berfungsi.
 
 ## Admin Guard
 
@@ -101,9 +120,9 @@ Script akan:
 - menyiapkan folder `extensions/` kalau belum ada (ikut config `extensions.directory`, fallback `/var/www/pterodactyl/extensions`),
 - download tarball repo dari GitHub ke folder temp (tanpa `git clone`),
 - backup `.env` dan `extensions/alfa-*` lama ke `/tmp/opencode/alfa-install-backup-<timestamp>`,
-- copy 8 extension ke `/var/www/pterodactyl/extensions/` (script juga otomatis mendeteksi folder `extensions/*` yang punya `extension.json`; folder yang punya `package.json` selain `alfa-theme` otomatis dianggap extension UI),
-- `npm ci` di `alfa-theme` dan symlink `node_modules` ke 5 extension UI lain,
-- `php artisan p:extension:dev extensions/<id> --enable` untuk `alfa-admin-guard`, `alfa-server-privacy`, `alfa-widgets`, `alfa-chat`, `alfa-leaderboard`, `alfa-music`, `alfa-ai-agent`, `alfa-theme` (sekaligus build aset dan jalankan migrasi DB),
+- copy 9 extension ke `/var/www/pterodactyl/extensions/` (script juga otomatis mendeteksi folder `extensions/*` yang punya `extension.json`; folder yang punya `package.json` selain `alfa-theme` otomatis dianggap extension UI),
+- `npm ci` di `alfa-theme` dan symlink `node_modules` ke 6 extension UI lain,
+- `php artisan p:extension:dev extensions/<id> --enable` untuk `alfa-admin-guard`, `alfa-server-privacy`, `alfa-widgets`, `alfa-chat`, `alfa-leaderboard`, `alfa-music`, `alfa-ai-agent`, `alfa-maintenance`, `alfa-theme` (sekaligus build aset dan jalankan migrasi DB),
 - `php artisan p:theme:activate alfa-theme`,
 - simpan ID Admin Utama + link Orb, set permission `www-data`, clear cache, dan tampilkan status `p:extension:list` / `p:theme:list`,
 - pasang updater otomatis (`/usr/local/bin/alfa-theme-update`) dan cron `/etc/cron.d/alfa-theme-update` (default tiap 15 menit).
@@ -129,7 +148,7 @@ Setelah installer selesai, panel otomatis punya:
 Cara kerja updater:
 1. Cek commit terbaru di GitHub (`https://api.github.com/repos/alfathzero/pterodactyl-theme-v2/commits/main`).
 2. Bandingkan dengan `LAST_SHA` di state file. Kalau sama, selesai tanpa perubahan.
-3. Kalau ada commit baru: backup `.env` + 8 extension, download tarball commit tersebut, copy ulang semua extension (termasuk extension baru yang terdeteksi otomatis dari `extensions/*/extension.json`), `npm ci`, build + enable (`p:extension:dev ... --enable`), aktifkan `alfa-theme`.
+3. Kalau ada commit baru: backup `.env` + 9 extension, download tarball commit tersebut, copy ulang semua extension (termasuk extension baru yang terdeteksi otomatis dari `extensions/*/extension.json`), `npm ci`, build + enable (`p:extension:dev ... --enable`), aktifkan `alfa-theme`.
 4. Pertahankan setting Admin Utama (`alfa-admin-guard.main_admin_id`) dan link Orb (`shop_url`, `dev_url`), lalu clear cache + restart queue.
 5. State file diperbarui ke commit baru; lock `flock` mencegah dua update berjalan bersamaan; log dicatat dan dipotong otomatis jika > 1 MB.
 
@@ -145,7 +164,7 @@ sudo rm -f /etc/cron.d/alfa-theme-update
 # atau saat install: AUTO_UPDATE=0
 ```
 
-Catatan: auto-update hanya memperbarui extension Alfa Theme v2 dari repo ini (8 extension, plus extension baru yang ada di folder `extensions/` repo); tidak menyentuh file core panel dan tidak menghapus data user/server/API key di database.
+Catatan: auto-update hanya memperbarui extension Alfa Theme v2 dari repo ini (9 extension, plus extension baru yang ada di folder `extensions/` repo); tidak menyentuh file core panel dan tidak menghapus data user/server/API key di database.
 
 Bisa juga dijalankan dari hasil clone repo:
 ```bash
@@ -166,7 +185,7 @@ Yang dilakukan script:
 - backup `.env` dan `extensions/alfa-*` ke `/tmp/opencode/alfa-uninstall-backup-<timestamp>`,
 - hapus cron, binary updater, state, lock, dan log auto-update,
 - reset tema ke `classic` (`p:theme:reset`),
-- hapus 8 extension `alfa-*` lewat `p:extension:remove <id>` (file, aset publik, setting, record install),
+- hapus 9 extension `alfa-*` lewat `p:extension:remove <id>` (file, aset publik, setting, record install),
 - opsional hapus tabel data extension (`alfa_chat_*`, `alfa_leaderboard_stats`, `alfa_music_tracks`, `alfa_announcements`, `alfa_visits`, `alfa_ai_agent_*`) + record migrasinya. Script menanyakan `[y/N]`; non-interaktif pakai `PURGE_DATA=1` untuk hapus atau `PURGE_DATA=0` untuk biarkan,
 - hapus `PANEL_MAIN_ADMIN_ID` dari `.env`,
 - set permission `www-data`, clear cache, restart queue, lalu tampilkan status extension/tema.

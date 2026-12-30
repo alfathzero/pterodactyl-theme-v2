@@ -11,7 +11,7 @@
 # Yang dilakukan:
 #   - backup .env dan extensions/alfa-* ke /tmp/opencode/alfa-uninstall-backup-<timestamp>
 #   - reset tema ke classic
-#   - hapus 8 extension alfa-* (file, aset publik, setting, record install)
+#   - hapus 9 extension alfa-* (file, aset publik, setting, record install)
 #   - opsional hapus tabel data extension + record migrasinya (tanya / PURGE_DATA=1)
 #   - hapus PANEL_MAIN_ADMIN_ID dari .env
 #   - set permission, clear cache, restart queue
@@ -47,6 +47,7 @@ EXTENSIONS=(
     alfa-chat
     alfa-music
     alfa-ai-agent
+    alfa-maintenance
     alfa-widgets
     alfa-theme
     alfa-admin-guard
@@ -179,7 +180,7 @@ if ! (cd "$PANEL_DIR" && "$PHP_BIN" artisan p:theme:reset); then
 fi
 
 # ---------------------------------------------------------------------------
-# 4. Hapus 8 extension lewat command resmi panel
+# 4. Hapus 9 extension lewat command resmi panel
 # ---------------------------------------------------------------------------
 FAILED=0
 cd "$PANEL_DIR"
@@ -213,7 +214,7 @@ fi
 # Bersihkan sisa setting extension Alfa (termasuk theme.shop_url / theme.dev_url).
 log "Bersihkan setting extension Alfa"
 SETTINGS_OUTPUT="$("$PHP_BIN" "$PANEL_DIR/artisan" tinker --execute='
-$ids = ["alfa-admin-guard", "alfa-server-privacy", "alfa-widgets", "alfa-chat", "alfa-leaderboard", "alfa-music", "alfa-ai-agent", "alfa-theme"];
+$ids = ["alfa-admin-guard", "alfa-server-privacy", "alfa-widgets", "alfa-chat", "alfa-leaderboard", "alfa-music", "alfa-ai-agent", "alfa-maintenance", "alfa-theme"];
 \Illuminate\Support\Facades\DB::table("extension_settings")->whereIn("extension", $ids)->delete();
 echo "ALFA_SETTINGS_CLEANED\n";
 ' 2>&1 || true)"

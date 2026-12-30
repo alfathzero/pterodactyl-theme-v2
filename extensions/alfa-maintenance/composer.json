@@ -1,0 +1,11 @@
+{
+    "description": "Mode pemeliharaan panel dengan halaman maintenance bergaya galaksi dan lagu otomatis",
+    "autoload": {
+        "psr-4": {
+            "AlfaMaintenance\\": "src/"
+        }
+    },
+    "config": {
+        "autoloader-suffix": "AlfaMaintenanceExtension"
+    }
+}
