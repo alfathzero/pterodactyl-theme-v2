@@ -1,8 +1,9 @@
 import type { ViewProps } from '@pterodactyl/sdk/theme';
 import Orb from '../components/Orb';
 import AnnouncementIsland from '../components/AnnouncementIsland';
+import GreetingToast from '../components/GreetingToast';
 
-export default function AppLayout({ Default }: ViewProps<'layout.app'>) {
+export default function AppLayout({ model, Default }: ViewProps<'layout.app'>) {
     return (
         <div className='alfa-shell'>
             <div className='alfa-aurora' aria-hidden>
@@ -12,6 +13,7 @@ export default function AppLayout({ Default }: ViewProps<'layout.app'>) {
             </div>
             <Default />
             <AnnouncementIsland />
+            <GreetingToast username={model.user?.username} />
             <Orb floating />
         </div>
     );
