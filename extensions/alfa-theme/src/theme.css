@@ -791,6 +791,111 @@ main,
     justify-self: start;
 }
 
+/* Push notification opt-in (pengumuman) */
+.alfa-push-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(3, 5, 14, 0.58);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+}
+
+.alfa-push-card {
+    width: min(92vw, 420px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 22px 20px 18px;
+    border-radius: 20px;
+    border: 1px solid var(--alfa-stroke-2);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    text-align: center;
+}
+
+.alfa-push-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    background: linear-gradient(135deg, #8b5cf6, #6366f1 55%, #22d3ee);
+    box-shadow: 0 12px 30px rgba(99, 102, 241, 0.4);
+}
+
+.alfa-push-card h2 {
+    margin: 2px 0 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--foreground);
+}
+
+.alfa-push-card p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    opacity: 0.82;
+    color: var(--foreground);
+}
+
+.alfa-push-error {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    background: rgba(248, 113, 113, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: #fecaca;
+}
+
+.alfa-push-actions {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.alfa-push-primary,
+.alfa-push-ghost {
+    width: 100%;
+    min-height: 42px;
+    border-radius: 999px;
+    border: 0;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 650;
+}
+
+.alfa-push-primary {
+    color: #fff;
+    background: linear-gradient(100deg, #8b5cf6, #6366f1 55%, #22d3ee);
+    box-shadow: 0 10px 26px rgba(99, 102, 241, 0.35);
+}
+
+.alfa-push-primary:disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+
+.alfa-push-ghost {
+    color: var(--foreground);
+    background: transparent;
+    border: 1px solid var(--alfa-stroke);
+}
+
+.alfa-push-ghost:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
 /* Music orb mini player */
 .alfa-morb {
     position: fixed;

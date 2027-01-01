@@ -2,6 +2,7 @@
 
 namespace AlfaWidgets\Http\Controllers;
 
+use AlfaWidgets\Support\PushService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,12 @@ class AdminController
         ]);
 
         $item = DB::table('alfa_announcements')->where('id', $id)->first();
+        if ($item && (bool) $item->active) {
+            $message = (string) $item->message;
+            dispatch(function () use ($id, $message): void {
+                PushService::sendAnnouncement($id, $message);
+            })->afterResponse();
+        }
 
         return new JsonResponse(['announcement' => $item], 201);
     }

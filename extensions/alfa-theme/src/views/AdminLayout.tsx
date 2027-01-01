@@ -4,6 +4,7 @@ import { usePanelLocation } from '@pterodactyl/sdk';
 import Orb from '../components/Orb';
 import MusicOrb from '../components/MusicOrb';
 import AnnouncementIsland from '../components/AnnouncementIsland';
+import PushOptIn from '../components/PushOptIn';
 import AdminLock, { isRestrictedAdminPath } from '../components/AdminLock';
 
 type GuardState = 'loading' | 'main' | 'other' | 'error';
@@ -24,6 +25,7 @@ function Shell({ children, locked = false }: { children: React.ReactNode; locked
             </div>
             {children}
             <AnnouncementIsland />
+            <PushOptIn />
             <MusicOrb />
             <Orb floating />
         </div>

@@ -3,6 +3,7 @@ import { Main, Slot, type NavItem, type ViewProps } from '@pterodactyl/sdk/theme
 import Orb from '../components/Orb';
 import MusicOrb from '../components/MusicOrb';
 import AnnouncementIsland from '../components/AnnouncementIsland';
+import PushOptIn from '../components/PushOptIn';
 import MobileSubNav from '../components/MobileSubNav';
 
 const renderRowItem = (item: NavItem, state: SubNavigationItemState) => (
@@ -40,6 +41,7 @@ export default function AccountLayout({ model, className, children }: ViewProps<
                 <Main>{children}</Main>
             </SubNavigationLayout>
             <AnnouncementIsland />
+            <PushOptIn />
             <MusicOrb />
             <Orb floating />
         </div>

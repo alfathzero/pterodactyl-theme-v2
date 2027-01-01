@@ -34,5 +34,9 @@ class AlfaWidgetsProvider extends ExtensionProvider
     public function boot(): void
     {
         $this->registerApiRoutes();
+        $webRoutes = $this->extensionPath('routes/web.php');
+        if (is_file($webRoutes)) {
+            $this->registerWebRoutes($webRoutes);
+        }
     }
 }

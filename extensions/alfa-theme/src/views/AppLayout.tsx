@@ -1,6 +1,7 @@
 import type { ViewProps } from '@pterodactyl/sdk/theme';
 import Orb from '../components/Orb';
 import AnnouncementIsland from '../components/AnnouncementIsland';
+import PushOptIn from '../components/PushOptIn';
 import GreetingToast from '../components/GreetingToast';
 
 export default function AppLayout({ model, Default }: ViewProps<'layout.app'>) {
@@ -13,6 +14,7 @@ export default function AppLayout({ model, Default }: ViewProps<'layout.app'>) {
             </div>
             <Default />
             <AnnouncementIsland />
+            <PushOptIn />
             <GreetingToast username={model.user?.username} />
             <Orb floating />
         </div>
