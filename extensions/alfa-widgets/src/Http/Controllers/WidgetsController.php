@@ -5,12 +5,39 @@ namespace AlfaWidgets\Http\Controllers;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
 use Pterodactyl\Facades\Extensions;
 use Pterodactyl\Models\Server;
+use Throwable;
 
 class WidgetsController
 {
+    /**
+     * UUID server yang container-nya sedang running di host (cache 5 detik).
+     * Null kalau helper docker gagal, supaya pemanggil bisa fallback ke snapshot DB.
+     *
+     * @return list<string>|null
+     */
+    private function runningServerUuids(): ?array
+    {
+        return Cache::remember('alfa-widgets:running-servers', 5, function (): ?array {
+            try {
+                $result = Process::timeout(5)->run(['sudo', '-n', '/usr/local/bin/alfa-running-servers']);
+            } catch (Throwable) {
+                return null;
+            }
+            if (! $result->successful()) {
+                return null;
+            }
+
+            $lines = preg_split('/\r?\n/', trim($result->output())) ?: [];
+
+            return array_values(array_filter(array_map('trim', $lines)));
+        });
+    }
+
     public function overview(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -20,24 +47,29 @@ class WidgetsController
             ->orderBy('name')
             ->get(['id', 'uuid', 'uuidShort', 'name', 'status', 'memory', 'disk', 'cpu', 'swap', 'allocation_id']);
 
-        // Pakai snapshot terakhir yang tersedia. Jangan filter 5 menit:
-        // satu run collector bisa puluhan menit, sehingga filter itu cuma
-        // menghitung sebagian server (angka online goyah 85 <-> 673).
-        $liveStats = DB::table('alfa_leaderboard_stats')
-            ->get(['server_uuid', 'online']);
+        // Status online realtime dari container Docker (cache 5 detik).
+        // Fallback ke snapshot leaderboard hanya jika helper docker gagal.
+        $runningUuids = $this->runningServerUuids();
+        $runningSet = $runningUuids !== null ? array_fill_keys($runningUuids, true) : [];
+
+        $liveStats = $runningUuids === null
+            ? DB::table('alfa_leaderboard_stats')->get(['server_uuid', 'online'])
+            : collect();
         $liveByUuid = $liveStats->pluck('online', 'server_uuid');
-        $hasLive = $liveStats->isNotEmpty();
+        $hasLive = $runningUuids !== null || $liveStats->isNotEmpty();
 
         $allocations = DB::table('allocations')
             ->whereIn('id', $servers->pluck('allocation_id')->filter())
             ->get(['id', 'ip', 'port'])
             ->keyBy('id');
 
-        $serverList = $servers->map(function ($server) use ($allocations, $liveByUuid, $hasLive) {
+        $serverList = $servers->map(function ($server) use ($allocations, $runningUuids, $runningSet, $liveByUuid, $hasLive) {
             $allocation = $allocations->get($server->allocation_id);
-            $online = $hasLive
-                ? (bool) ($liveByUuid[$server->uuid] ?? false)
-                : ($server->status === null || $server->status === 'running');
+            $online = $runningUuids !== null
+                ? isset($runningSet[$server->uuid])
+                : ($hasLive
+                    ? (bool) ($liveByUuid[$server->uuid] ?? false)
+                    : ($server->status === null || $server->status === 'running'));
 
             return [
                 'uuid' => $server->uuid,
@@ -58,9 +90,15 @@ class WidgetsController
         $suspended = DB::table('servers')->where('status', 'suspended')->count();
         $installing = DB::table('servers')->where('status', 'installing')->count();
 
-        $online = $hasLive
-            ? min($totalServers, (int) $liveStats->sum('online'))
-            : max(0, $totalServers - $suspended - $installing);
+        if ($runningUuids !== null) {
+            $online = $runningUuids === []
+                ? 0
+                : min($totalServers, DB::table('servers')->whereIn('uuid', $runningUuids)->count());
+        } elseif ($hasLive) {
+            $online = min($totalServers, (int) $liveStats->sum('online'));
+        } else {
+            $online = max(0, $totalServers - $suspended - $installing);
+        }
         $offline = max(0, $totalServers - $online);
         $nodes = DB::table('nodes')->count();
 

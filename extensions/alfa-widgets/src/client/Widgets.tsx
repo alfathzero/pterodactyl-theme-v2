@@ -129,16 +129,34 @@ export default function Widgets() {
 
     useEffect(() => {
         let alive = true;
-        api<Overview>('/overview')
-            .then((result) => {
-                if (alive) setData(result);
-            })
-            .catch((err: Error) => {
-                if (alive) setError(err.message);
-            });
+        let initial = true;
+
+        const refresh = () => {
+            if (document.hidden) return;
+            api<Overview>('/overview')
+                .then((result) => {
+                    if (alive) {
+                        setData(result);
+                        setError(null);
+                    }
+                })
+                .catch((err: Error) => {
+                    if (alive && initial) setError(err.message);
+                })
+                .finally(() => {
+                    initial = false;
+                });
+        };
+
+        refresh();
+        const timer = window.setInterval(refresh, 10000);
+        document.addEventListener('visibilitychange', refresh);
         api('/visit', { method: 'POST', body: '{}' }).catch(() => undefined);
+
         return () => {
             alive = false;
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', refresh);
         };
     }, []);
 
