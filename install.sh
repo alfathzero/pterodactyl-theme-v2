@@ -32,6 +32,7 @@
 #   REMOTE_SHA_URL=https://api.github.com/repos/alfathzero/pterodactyl-theme-v2/commits/main
 #   REPO_REF=main
 #   PHP_BIN=php
+#   NPM_REGISTRY=https://registry.npmjs.org/   # registry npm untuk dependency frontend
 
 set -euo pipefail
 
@@ -44,6 +45,7 @@ REPO_REF="${REPO_REF:-main}"
 REPO_TARBALL_URL="${REPO_TARBALL_URL:-https://codeload.github.com/${REPO_OWNER}/${REPO_NAME}/tar.gz/refs/heads/${REPO_REF}}"
 REMOTE_SHA_URL="${REMOTE_SHA_URL:-https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/commits/${REPO_REF}}"
 PHP_BIN="${PHP_BIN:-}"
+NPM_REGISTRY="${NPM_REGISTRY:-https://registry.npmjs.org/}"
 DEV_URL="${DEV_URL:-}"
 NON_INTERACTIVE="${NON_INTERACTIVE:-0}"
 AUTO_UPDATE="${AUTO_UPDATE:-1}"
@@ -129,6 +131,15 @@ trap cleanup EXIT
 
 log() { printf '\n[alfa-install] %s\n' "$*"; }
 fail() { printf '\n[alfa-install] ERROR: %s\n' "$*" >&2; exit 1; }
+
+# Bersihkan URL mirror lama di lockfile (mis. Tencent) agar npm ci tidak gagal di server lain.
+fix_lockfile_registry() {
+    local lockfile="$1"
+    [[ -f "$lockfile" ]] || return 0
+    if grep -qE 'https?://mirrors\.tencentyun\.com/npm/' "$lockfile"; then
+        sed -i -E 's#https?://mirrors\.tencentyun\.com/npm/#https://registry.npmjs.org/#g' "$lockfile"
+    fi
+}
 
 trim() {
     local value="$1"
@@ -421,12 +432,15 @@ done
 log "Install dependency frontend alfa-theme"
 (
     cd "$EXT_DIR/alfa-theme"
+    fix_lockfile_registry "$EXT_DIR/alfa-theme/package-lock.json"
+    export NPM_CONFIG_REGISTRY="$NPM_REGISTRY"
+    export NPM_CONFIG_USERCONFIG="${NPM_CONFIG_USERCONFIG:-/dev/null}"
     if [[ -f package-lock.json ]]; then
         npm ci --no-audit --no-fund || npm install --no-audit --no-fund
     else
         npm install --no-audit --no-fund
     fi
-)
+) || fail "Gagal install dependency frontend alfa-theme."
 
 for id in "${UI_EXTENSIONS[@]}"; do
     rm -rf "$EXT_DIR/$id/node_modules"

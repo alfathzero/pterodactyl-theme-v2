@@ -31,6 +31,7 @@
 #   KEEP_BACKUPS=5
 #   FORCE=1              # paksa update walau SHA sama
 #   PHP_BIN=php
+#   NPM_REGISTRY=https://registry.npmjs.org/   # registry npm untuk dependency frontend
 
 set -euo pipefail
 
@@ -50,6 +51,7 @@ UPDATER_BIN="${UPDATER_BIN:-/usr/local/bin/alfa-theme-update}"
 KEEP_BACKUPS="${KEEP_BACKUPS:-5}"
 FORCE="${FORCE:-0}"
 PHP_BIN="${PHP_BIN:-}"
+NPM_REGISTRY="${NPM_REGISTRY:-https://registry.npmjs.org/}"
 
 EXTENSIONS=(
     alfa-admin-guard
@@ -131,6 +133,15 @@ log() {
 fail() {
     log "ERROR: $*"
     exit 1
+}
+
+# Bersihkan URL mirror lama di lockfile (mis. Tencent) agar npm ci tidak gagal di server lain.
+fix_lockfile_registry() {
+    local lockfile="$1"
+    [[ -f "$lockfile" ]] || return 0
+    if grep -qE 'https?://mirrors\.tencentyun\.com/npm/' "$lockfile"; then
+        sed -i -E 's#https?://mirrors\.tencentyun\.com/npm/#https://registry.npmjs.org/#g' "$lockfile"
+    fi
 }
 
 on_error() {
@@ -350,6 +361,9 @@ done
 log "Install dependency frontend alfa-theme"
 (
     cd "$EXT_DIR/alfa-theme"
+    fix_lockfile_registry "$EXT_DIR/alfa-theme/package-lock.json"
+    export NPM_CONFIG_REGISTRY="$NPM_REGISTRY"
+    export NPM_CONFIG_USERCONFIG="${NPM_CONFIG_USERCONFIG:-/dev/null}"
     if [[ -f package-lock.json ]]; then
         npm ci --no-audit --no-fund || npm install --no-audit --no-fund
     else

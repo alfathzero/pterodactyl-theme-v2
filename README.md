@@ -132,7 +132,10 @@ Opsi env (non-interaktif / override):
 sudo env MAIN_ADMIN_ID=1 SHOP_URL="https://t.me/toko-kamu" bash install.sh
 # PANEL_DIR=/var/www/pterodactyl WEB_USER=www-data WEB_GROUP=www-data REPO_REF=main
 # NON_INTERACTIVE=1 AUTO_UPDATE=1 AUTO_UPDATE_SCHEDULE="*/15 * * * *"
+# NPM_REGISTRY=https://registry.npmjs.org/   # ganti ke mirror npm kalau perlu
 ```
+
+Catatan npm: repo sudah membawa `.npmrc` + `package-lock.json` yang mengarah ke `https://registry.npmjs.org/`. Installer/updater memaksa registry npm resmi (bisa dioverride lewat `NPM_REGISTRY`) dan mengabaikan `~/.npmrc` mesin, jadi tidak gagal gara-gara mirror lokal (mis. Tencent/npmmirror).
 
 ## Update Otomatis
 
