@@ -459,6 +459,12 @@ done
 "$PHP_BIN" artisan optimize:clear >/dev/null 2>&1 || true
 "$PHP_BIN" artisan queue:restart >/dev/null 2>&1 || true
 
+if command -v systemctl >/dev/null 2>&1; then
+    for fpm_svc in $(systemctl list-units --type=service --state=active --no-legend 'php*-fpm.service' 2>/dev/null | awk '{print $1}'); do
+        systemctl reload "$fpm_svc" >/dev/null 2>&1 || true
+    done
+fi
+
 # ---------------------------------------------------------------------------
 # 10. Simpan state + rotasi backup
 # ---------------------------------------------------------------------------
