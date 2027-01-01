@@ -20,8 +20,10 @@ class WidgetsController
             ->orderBy('name')
             ->get(['id', 'uuid', 'uuidShort', 'name', 'status', 'memory', 'disk', 'cpu', 'swap', 'allocation_id']);
 
+        // Pakai snapshot terakhir yang tersedia. Jangan filter 5 menit:
+        // satu run collector bisa puluhan menit, sehingga filter itu cuma
+        // menghitung sebagian server (angka online goyah 85 <-> 673).
         $liveStats = DB::table('alfa_leaderboard_stats')
-            ->where('collected_at', '>=', now()->subMinutes(5))
             ->get(['server_uuid', 'online']);
         $liveByUuid = $liveStats->pluck('online', 'server_uuid');
         $hasLive = $liveStats->isNotEmpty();

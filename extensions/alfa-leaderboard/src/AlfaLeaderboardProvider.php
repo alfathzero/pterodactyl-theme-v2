@@ -65,6 +65,7 @@ class AlfaLeaderboardProvider extends ExtensionProvider
                 5 => $event->everyFiveMinutes(),
                 15 => $event->everyFifteenMinutes(),
                 30 => $event->everyThirtyMinutes(),
+                60 => $event->hourly(),
                 default => $event->everyMinute(),
             };
         });
