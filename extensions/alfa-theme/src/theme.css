@@ -658,7 +658,8 @@ main,
 .alfa-island-wrap {
     position: fixed;
     left: 50%;
-    bottom: 22px;
+    top: calc(env(safe-area-inset-top, 0px) + 68px);
+    bottom: auto;
     transform: translateX(-50%);
     z-index: 55;
     display: flex;
