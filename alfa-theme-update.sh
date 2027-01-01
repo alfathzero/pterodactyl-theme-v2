@@ -346,12 +346,31 @@ for id in "${EXTENSIONS[@]}"; do
     DEST="$EXT_DIR/$id"
     mkdir -p "$DEST"
     if command -v rsync >/dev/null 2>&1; then
-        rsync -a --delete --exclude node_modules --exclude dist --exclude .git "$SRC_DIR/$id/" "$DEST/"
+        rsync -a --delete --exclude node_modules --exclude dist --exclude .git --exclude vendor "$SRC_DIR/$id/" "$DEST/"
     else
+        VENDOR_TMP=""
+        if [[ -d "$DEST/vendor" ]]; then
+            VENDOR_TMP="$(mktemp -d)"
+            cp -a "$DEST/vendor/." "$VENDOR_TMP/"
+        fi
         rm -rf "$DEST"
         mkdir -p "$DEST"
         cp -a "$SRC_DIR/$id/." "$DEST/"
         rm -rf "$DEST/node_modules" "$DEST/dist"
+        if [[ -n "$VENDOR_TMP" ]]; then
+            mkdir -p "$DEST/vendor"
+            cp -a "$VENDOR_TMP/." "$DEST/vendor/"
+            rm -rf "$VENDOR_TMP"
+        fi
+    fi
+done
+for id in "${EXTENSIONS[@]}"; do
+    if [[ -f "$EXT_DIR/$id/composer.lock" && ! -f "$EXT_DIR/$id/vendor/autoload.php" ]]; then
+        log "Install dependency PHP $id"
+        (
+            cd "$EXT_DIR/$id"
+            COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist
+        ) || fail "Gagal install dependency PHP $id."
     fi
 done
 
