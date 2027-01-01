@@ -985,9 +985,16 @@
 
 /* Mobile */
 @media (max-width: 1023px) {
+    /* Isi sisa tinggi layar biar halaman nggak berhenti di tengah dan nyisa ruang kosong. */
+    .aa-shell {
+        min-height: calc(100dvh - 6.9rem);
+    }
     .aa-layout,
     .aa-layout.is-collapsed {
-        display: block;
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
     }
     .aa-sidebar {
         position: fixed;
@@ -1027,10 +1034,13 @@
         pointer-events: auto;
     }
     .aa-chat {
+        flex: 1 1 auto;
         min-height: 0;
     }
     .aa-messages {
-        height: clamp(320px, 52dvh, 560px);
+        flex: 1 1 auto;
+        height: auto;
+        min-height: clamp(260px, 42dvh, 520px);
     }
 }
 
@@ -1045,12 +1055,12 @@
 
 @media (max-width: 640px) {
     .aa-shell {
-        padding: 10px 9px 84px;
+        padding: 10px 6px 76px;
         gap: 9px;
         font-size: 13px;
     }
     .aa-card {
-        padding: 11px;
+        padding: 10px;
         border-radius: 16px;
     }
     .aa-brand h1 {
@@ -1102,7 +1112,7 @@
         padding: 10px;
     }
     .aa-messages {
-        height: clamp(300px, 48dvh, 520px);
+        min-height: clamp(240px, 40dvh, 480px);
     }
 }
 

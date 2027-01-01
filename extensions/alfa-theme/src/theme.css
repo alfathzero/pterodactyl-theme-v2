@@ -1235,6 +1235,18 @@ main,
 
 
 @media (max-width: 640px) {
+    .alfa-shell {
+        --layout-gutter: 0.35rem;
+    }
+
+    /* Code editor mobile: pakai sisa tinggi layar, bukan cuma 50dvh. */
+    .alfa-shell div:has(> .cm-editor) {
+        height: calc(100dvh - 13rem) !important;
+        min-height: 22rem;
+    }
+
+    .alfa-mnav { padding: 10px 6px 0; }
+
     .alfa-shell #logo a {
         font-size: 1.05rem !important;
         padding-left: 12px !important;
