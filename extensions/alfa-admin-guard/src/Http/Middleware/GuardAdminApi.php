@@ -22,7 +22,16 @@ class GuardAdminApi
             return $next($request);
         }
 
-        if (MainAdmin::matches($request->path(), MainAdmin::API_PREFIXES)) {
+        $path = trim($request->path(), '/');
+
+        if (MainAdmin::matches($path, MainAdmin::API_PREFIXES)) {
+            $isRead = in_array($request->method(), ['GET', 'HEAD'], true);
+            $isNodeConfig = (bool) preg_match('#^api/admin/nodes/[^/]+/configuration$#', $path);
+
+            if ($isRead && ! $isNodeConfig && MainAdmin::matches($path, MainAdmin::API_READ_ALLOWED_PREFIXES)) {
+                return $next($request);
+            }
+
             MainAdmin::logDenied($request, 'api');
 
             return response()->json([

@@ -37,6 +37,19 @@ class MainAdmin
         'api/admin/themes',
     ];
 
+    /**
+     * Prefix API admin yang boleh dibaca (GET/HEAD) oleh admin lain agar form
+     * Create/Manage Server (/panel/servers/new) tetap berfungsi.
+     * Mutasi (POST/PUT/PATCH/DELETE) tetap diblokir.
+     */
+    public const array API_READ_ALLOWED_PREFIXES = [
+        'api/admin/nodes',
+        'api/admin/locations',
+        'api/admin/database-hosts',
+        'api/admin/mounts',
+        'api/admin/eggs',
+    ];
+
     /** Prefix path Application API yang hanya boleh diakses Admin Utama. */
     public const array APPLICATION_API_PREFIXES = [
         'api/application/nodes',
