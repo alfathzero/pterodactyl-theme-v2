@@ -28,7 +28,11 @@ type ChatData = {
 };
 
 function avatarUrl(user: { username: string; avatar: string | null }): string | null {
-    return user.avatar || null;
+    if (!user.avatar) return null;
+    if (user.avatar.startsWith('http://') || user.avatar.startsWith('https://') || user.avatar.startsWith('/')) {
+        return user.avatar;
+    }
+    return `/extension-files/user-avatars/${user.avatar.replace(/^\/+/, '')}`;
 }
 
 function timeLabel(value: string): string {
@@ -63,6 +67,7 @@ export default function ChatScreen({ visible = true, onRead }: { visible?: boole
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [muteTarget, setMuteTarget] = useState<number | null>(null);
+    const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
     const [notify, setNotify] = useState(typeof Notification !== 'undefined' && Notification.permission === 'granted');
     const lastId = useRef<number>(0);
     const initial = useRef(true);
@@ -203,7 +208,15 @@ export default function ChatScreen({ visible = true, onRead }: { visible?: boole
                         return (
                             <div key={message.id} className={`alfa-c-msg ${mine ? 'is-mine' : ''}`}>
                                 <div className='alfa-c-avatar'>
-                                    {image ? <img src={image} alt='' /> : <span>{message.username.slice(0, 1).toUpperCase()}</span>}
+                                    {image && !brokenAvatars[image] ? (
+                                        <img
+                                            src={image}
+                                            alt=''
+                                            onError={() => setBrokenAvatars((prev) => ({ ...prev, [image]: true }))}
+                                        />
+                                    ) : (
+                                        <span>{message.username.slice(0, 1).toUpperCase()}</span>
+                                    )}
                                 </div>
                                 <div className='alfa-c-body'>
                                     <div className='alfa-c-meta'>

@@ -8,10 +8,24 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Pterodactyl\Facades\Extensions;
+use Pterodactyl\Models\User;
 
 class ChatController
 {
     private const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+
+    private function avatarUrl(?string $avatar): ?string
+    {
+        if ($avatar === null || $avatar === '') {
+            return null;
+        }
+
+        if (str_starts_with($avatar, 'http://') || str_starts_with($avatar, 'https://') || str_starts_with($avatar, '/')) {
+            return $avatar;
+        }
+
+        return User::make(['avatar' => $avatar])->avatar_url ?? ('/extension-files/user-avatars/' . ltrim($avatar, '/'));
+    }
 
     private function settingInt(string $key, int $default, int $min, int $max): int
     {
@@ -60,7 +74,7 @@ class ChatController
             'user_id' => (int) $row->user_id,
             'username' => $row->username,
             'root_admin' => (bool) $row->root_admin,
-            'avatar' => $row->avatar,
+            'avatar' => $this->avatarUrl($row->avatar),
             'body' => $row->body,
             'created_at' => $row->created_at,
             'reactions' => collect($grouped[$row->id] ?? [])->map(fn ($users, $emoji) => [
@@ -87,7 +101,7 @@ class ChatController
                 'id' => (int) $user->id,
                 'username' => $user->username,
                 'root_admin' => (bool) $user->root_admin,
-                'avatar' => $user->avatar,
+                'avatar' => $user->avatar_url ?? $this->avatarUrl($user->avatar),
                 'muted_until' => $mutedUntil,
             ],
         ]);
