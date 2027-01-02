@@ -102,16 +102,21 @@ class WidgetsController
         $offline = max(0, $totalServers - $online);
         $nodes = DB::table('nodes')->count();
 
-        $quotaRow = DB::table('servers')->selectRaw(
-            'COUNT(*) as servers, COALESCE(SUM(memory), 0) as memory, COALESCE(SUM(disk), 0) as disk, COALESCE(SUM(cpu), 0) as cpu, COALESCE(SUM(swap), 0) as swap'
-        )->first();
-
+        // Kuota resource dihitung dari alokasi server milik user yang login saja.
+        // Nilai 0 pada limit Pterodactyl berarti unlimited.
+        $quotaUnlimited = [
+            'memory' => $servers->contains(fn ($s) => (int) $s->memory === 0),
+            'disk' => $servers->contains(fn ($s) => (int) $s->disk === 0),
+            'cpu' => $servers->contains(fn ($s) => (int) $s->cpu === 0),
+            'swap' => $servers->contains(fn ($s) => (int) $s->swap === 0),
+        ];
         $quota = [
-            'servers' => (int) ($quotaRow->servers ?? 0),
-            'memory' => (int) ($quotaRow->memory ?? 0),
-            'disk' => (int) ($quotaRow->disk ?? 0),
-            'cpu' => (int) ($quotaRow->cpu ?? 0),
-            'swap' => (int) ($quotaRow->swap ?? 0),
+            'servers' => $servers->count(),
+            'memory' => (int) $servers->sum(fn ($s) => (int) $s->memory),
+            'disk' => (int) $servers->sum(fn ($s) => (int) $s->disk),
+            'cpu' => (int) $servers->sum(fn ($s) => (int) $s->cpu),
+            'swap' => (int) $servers->sum(fn ($s) => (int) $s->swap),
+            'unlimited' => $quotaUnlimited,
         ];
 
         return new JsonResponse([

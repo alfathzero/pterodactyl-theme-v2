@@ -20,7 +20,10 @@ type Overview = {
         cpu: number;
         address: string | null;
     }>;
-    quota: { servers: number; memory: number; disk: number; cpu: number; swap: number };
+    quota: {
+        servers: number; memory: number; disk: number; cpu: number; swap: number;
+        unlimited: { memory: boolean; disk: boolean; cpu: boolean; swap: boolean };
+    };
     traffic: { online: number; today: number; total: number; week: number; series: number[] };
 };
 
@@ -230,15 +233,15 @@ export default function Widgets() {
                     <div className='alfa-w-stats'>
                         <div className='alfa-w-stat'>
                             <span>Total RAM</span>
-                            <b>{formatMb(quota.memory)}</b>
+                            <b>{quota.unlimited.memory ? 'Unlimited' : formatMb(quota.memory)}</b>
                         </div>
                         <div className='alfa-w-stat'>
                             <span>Total Disk</span>
-                            <b>{formatMb(quota.disk)}</b>
+                            <b>{quota.unlimited.disk ? 'Unlimited' : formatMb(quota.disk)}</b>
                         </div>
                         <div className='alfa-w-stat'>
                             <span>Total CPU</span>
-                            <b>{quota.cpu}%</b>
+                            <b>{quota.unlimited.cpu ? 'Unlimited' : `${quota.cpu}%`}</b>
                         </div>
                         <div className='alfa-w-stat'>
                             <span>Jumlah Server</span>
