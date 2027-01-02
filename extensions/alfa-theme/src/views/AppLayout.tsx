@@ -2,6 +2,7 @@ import type { ViewProps } from '@pterodactyl/sdk/theme';
 import Orb from '../components/Orb';
 import AnnouncementIsland from '../components/AnnouncementIsland';
 import PushOptIn from '../components/PushOptIn';
+import ThemeBackground from '../components/ThemeBackground';
 import GreetingToast from '../components/GreetingToast';
 
 export default function AppLayout({ model, Default }: ViewProps<'layout.app'>) {
@@ -13,6 +14,7 @@ export default function AppLayout({ model, Default }: ViewProps<'layout.app'>) {
                 <span className='alfa-blob alfa-blob-3' />
             </div>
             <Default />
+            <ThemeBackground />
             <AnnouncementIsland />
             <PushOptIn />
             <GreetingToast username={model.user?.username} />

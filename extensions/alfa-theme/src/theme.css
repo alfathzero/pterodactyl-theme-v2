@@ -120,6 +120,21 @@ body {
         radial-gradient(48rem 38rem at 45% 110%, rgba(219, 39, 119, 0.15), transparent 62%);
     background-attachment: fixed;
 }
+/* Foto latar belakang dari setting tema (Admin -> Themes -> Alfa Theme) */
+html.alfa-has-bg body {
+    background-image:
+        linear-gradient(rgba(6, 7, 15, 0.55), rgba(6, 7, 15, 0.55)),
+        var(--alfa-theme-background-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+html.alfa-has-bg.light body {
+    background-image:
+        linear-gradient(rgba(244, 245, 251, 0.58), rgba(244, 245, 251, 0.58)),
+        var(--alfa-theme-background-image);
+}
 
 ::selection {
     background: rgba(139, 92, 246, 0.4);

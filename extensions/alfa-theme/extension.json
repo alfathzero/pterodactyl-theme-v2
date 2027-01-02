@@ -47,6 +47,12 @@
                 "help": "Shown in place of the panel name.",
                 "token": "--brand-logo"
             },
+            "background_image": {
+                "type": "image",
+                "label": "Gambar Latar Belakang",
+                "help": "Foto/gambar latar belakang panel. Kosongkan untuk memakai gradasi nebula bawaan.",
+                "token": "--alfa-theme-background-image"
+            },
             "shop_url": {
                 "type": "text",
                 "label": "Link Shop Bot",
