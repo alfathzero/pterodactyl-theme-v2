@@ -131,6 +131,7 @@ class WidgetsController
             ],
             'servers' => $serverList,
             'quota' => $quota,
+            'bandwidth' => $this->bandwidth(),
             'traffic' => $this->traffic(),
             'user' => [
                 'username' => $user->username,
@@ -166,6 +167,66 @@ class WidgetsController
         ]);
 
         return new JsonResponse(['ok' => true]);
+    }
+
+    private function bandwidth(): array
+    {
+        return Cache::remember('alfa-widgets:host-net:out', 3, function (): array {
+            $route = @file_get_contents('/proc/net/route') ?: '';
+            $defaultIface = preg_match('/^(\S+)\s+00000000\s+/m', $route, $routeMatch) ? $routeMatch[1] : null;
+            $raw = @file_get_contents('/proc/net/dev') ?: '';
+            $counters = [];
+            foreach (preg_split('/\r?\n/', $raw) as $line) {
+                if (! str_contains($line, ':')) {
+                    continue;
+                }
+                [$name, $rest] = explode(':', $line, 2);
+                $cols = preg_split('/\s+/', trim($rest));
+                if (is_array($cols) && count($cols) >= 9) {
+                    $counters[trim($name)] = ['rx' => (int) $cols[0], 'tx' => (int) $cols[8]];
+                }
+            }
+            $iface = $defaultIface;
+            if ($iface === null || ! isset($counters[$iface])) {
+                foreach (['ens34', 'eth0', 'enp0s3'] as $candidate) {
+                    if (isset($counters[$candidate])) {
+                        $iface = $candidate;
+                        break;
+                    }
+                }
+            }
+            if ($iface === null || ! isset($counters[$iface])) {
+                foreach (array_keys($counters) as $name) {
+                    if ($name !== 'lo') {
+                        $iface = $name;
+                        break;
+                    }
+                }
+            }
+            if ($iface === null || ! isset($counters[$iface])) {
+                return ['interface' => null, 'rx' => 0, 'tx' => 0, 'rx_bps' => 0, 'tx_bps' => 0];
+            }
+            $rx = $counters[$iface]['rx'];
+            $tx = $counters[$iface]['tx'];
+            $now = microtime(true);
+            $key = 'alfa-widgets:host-net:last:'.$iface;
+            $prev = Cache::get($key);
+            $rxBps = 0.0;
+            $txBps = 0.0;
+            if (is_array($prev) && $now > $prev['at'] && $rx >= $prev['rx'] && $tx >= $prev['tx']) {
+                $elapsed = $now - $prev['at'];
+                $rxBps = ($rx - $prev['rx']) / $elapsed;
+                $txBps = ($tx - $prev['tx']) / $elapsed;
+            }
+            Cache::put($key, ['at' => $now, 'rx' => $rx, 'tx' => $tx], 120);
+            return [
+                'interface' => $iface,
+                'rx' => $rx,
+                'tx' => $tx,
+                'rx_bps' => (int) round($rxBps),
+                'tx_bps' => (int) round($txBps),
+            ];
+        });
     }
 
     private function traffic(): array

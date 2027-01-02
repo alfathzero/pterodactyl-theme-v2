@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, BarChart3, Globe2, Server, Users } from 'lucide-react';
+import { Activity, Globe2, Server, Users } from 'lucide-react';
 import { api } from './api';
 import { getAlfaWidgetsConfig } from './config';
 import ProfileHero from './ProfileHero';
@@ -23,6 +23,9 @@ type Overview = {
     quota: {
         servers: number; memory: number; disk: number; cpu: number; swap: number;
         unlimited: { memory: boolean; disk: boolean; cpu: boolean; swap: boolean };
+    };
+    bandwidth: {
+        interface: string | null; rx: number; tx: number; rx_bps: number; tx_bps: number;
     };
     traffic: { online: number; today: number; total: number; week: number; series: number[] };
 };
@@ -54,6 +57,16 @@ function Sparkline({ values, id = 'alfaSpGrad', ceiling }: { values: number[]; i
 function formatMb(value: number): string {
     if (value >= 1024) return `${(value / 1024).toFixed(value % 1024 === 0 ? 0 : 1)} GB`;
     return `${value} MB`;
+}
+function formatBytes(value: number): string {
+    if (!Number.isFinite(value) || value <= 0) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const exp = Math.min(units.length - 1, Math.floor(Math.log(value) / Math.log(1024)));
+    const scaled = value / Math.pow(1024, exp);
+    return `${exp === 0 || scaled >= 100 ? Math.round(scaled) : scaled.toFixed(1)} ${units[exp]}`;
+}
+function formatRate(value: number): string {
+    return `${formatBytes(value)}/s`;
 }
 
 type Usage = { used: number; total: number; pct: number };
@@ -185,7 +198,7 @@ export default function Widgets() {
         );
     }
 
-    const { network, servers, quota, traffic } = data;
+    const { network, servers, bandwidth, traffic } = data;
     const onlinePct = network.total ? Math.round((network.online / network.total) * 100) : 0;
 
     return (
@@ -227,25 +240,26 @@ export default function Widgets() {
 
                 <div className='alfa-w-card'>
                     <div className='alfa-w-head'>
-                        <span className='alfa-w-icon is-emerald'><BarChart3 size={15} /></span>
-                        <h3>Kuota Resource</h3>
+                        <span className='alfa-w-icon is-emerald'><Activity size={15} /></span>
+                        <h3>Bandwidth VPS</h3>
+                        <span className='alfa-w-count'>{bandwidth.interface ?? 'host'}</span>
                     </div>
                     <div className='alfa-w-stats'>
                         <div className='alfa-w-stat'>
-                            <span>Total RAM</span>
-                            <b>{quota.unlimited.memory ? 'Unlimited' : formatMb(quota.memory)}</b>
+                            <span>Total Masuk</span>
+                            <b>{formatBytes(bandwidth.rx)}</b>
                         </div>
                         <div className='alfa-w-stat'>
-                            <span>Total Disk</span>
-                            <b>{quota.unlimited.disk ? 'Unlimited' : formatMb(quota.disk)}</b>
+                            <span>Total Keluar</span>
+                            <b>{formatBytes(bandwidth.tx)}</b>
                         </div>
                         <div className='alfa-w-stat'>
-                            <span>Total CPU</span>
-                            <b>{quota.unlimited.cpu ? 'Unlimited' : `${quota.cpu}%`}</b>
+                            <span>Kecepatan Masuk</span>
+                            <b>{formatRate(bandwidth.rx_bps)}</b>
                         </div>
                         <div className='alfa-w-stat'>
-                            <span>Jumlah Server</span>
-                            <b>{quota.servers}</b>
+                            <span>Kecepatan Keluar</span>
+                            <b>{formatRate(bandwidth.tx_bps)}</b>
                         </div>
                     </div>
                 </div>
